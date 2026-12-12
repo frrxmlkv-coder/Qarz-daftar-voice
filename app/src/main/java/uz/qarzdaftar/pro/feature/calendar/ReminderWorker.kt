@@ -37,9 +37,11 @@ class ReminderWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val debts: DebtRepository,
     private val settings: SettingsRepository,
+    private val sms: uz.qarzdaftar.pro.data.SmsRepository,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        val sentSms = runCatching { autoSms() }.getOrDefault(0)
         if (!settings.current().remindersEnabled) return Result.success()
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -48,7 +50,7 @@ class ReminderWorker @AssistedInject constructor(
         val ledger = debts.ledger.first()
         val overdue = ledger.debts.filter { it.status == DebtStatus.OVERDUE }
         val soon = ledger.debts.filter { it.status == DebtStatus.DUE_SOON }
-        if (overdue.isEmpty() && soon.isEmpty()) return Result.success()
+        if (overdue.isEmpty() && soon.isEmpty() && sentSms == 0) return Result.success()
 
         val lines = buildList {
             overdue.filter { it.debt.direction == DebtDirection.GIVEN }.take(4)
@@ -58,7 +60,7 @@ class ReminderWorker @AssistedInject constructor(
             ledger.debts.filter { it.debt.direction == DebtDirection.TAKEN && (it.status == DebtStatus.OVERDUE || it.status == DebtStatus.DUE_SOON) }
                 .take(3).forEach { add("↩ Siz ${it.customerName}ga: ${Money.format(it.remaining)}") }
         }
-        val title = "Muddati o'tgan: ${overdue.size}, yaqinlashgan: ${soon.size}"
+        val title = "Muddati o'tgan: ${overdue.size}, yaqinlashgan: ${soon.size}" + if (sentSms > 0) " · $sentSms ta SMS yuborildi" else ""
         val pi = PendingIntent.getActivity(
             applicationContext, 0,
             Intent(applicationContext, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, "calendar")
@@ -77,7 +79,38 @@ class ReminderWorker @AssistedInject constructor(
         return Result.success()
     }
 
+    /**
+     * Har kuni ertalab: muddati o'tgan qarzdorlarga (3 kunda bir martadan ko'p emas) va
+     * ertaga to'lashi kerak bo'lganlarga avtomatik SMS. Kuniga ko'pi bilan [DAILY_LIMIT] ta.
+     */
+    private suspend fun autoSms(): Int {
+        val s = settings.current()
+        if (!s.smsDailyReminders || !sms.canAutoSend()) return 0
+        val ledger = debts.ledger.first()
+        var sent = 0
+        for (c in ledger.customers) {
+            if (sent >= DAILY_LIMIT) break
+            val cust = c.customer
+            if (cust.phone.isBlank() || !cust.smsEnabled || cust.archived || c.receivable <= 0) continue
+            val open = ledger.debts.filter { it.debt.customerId == cust.id && it.debt.direction == DebtDirection.GIVEN && it.isOpen }
+            val overdueDue = open.filter { it.status == DebtStatus.OVERDUE }.mapNotNull { it.debt.dueDate }.minOrNull()
+            val tomorrowDue = open.mapNotNull { it.debt.dueDate }.firstOrNull { uz.qarzdaftar.pro.core.Dates.daysFromToday(it) == 1L }
+            val (type, due, window) = when {
+                overdueDue != null -> Triple(uz.qarzdaftar.pro.domain.model.SmsType.OVERDUE, overdueDue, 3 * DAY)
+                tomorrowDue != null -> Triple(uz.qarzdaftar.pro.domain.model.SmsType.DUE_SOON, tomorrowDue, 2 * DAY)
+                else -> continue
+            }
+            if (sms.sentWithin(cust.id, type, window)) continue
+            val draft = sms.prepare(type, cust.id, null, cust.phone, cust.name, c.receivable, c.receivable, due, s.shopName)
+            if (sms.sendDirect(draft, draft.body).isSuccess) sent++
+        }
+        return sent
+    }
+
     companion object {
+        private const val DAILY_LIMIT = 25
+        private const val DAY = 24 * 3600_000L
+
         fun schedule(context: Context) {
             val now = LocalDateTime.now()
             var next = now.toLocalDate().atTime(9, 0)

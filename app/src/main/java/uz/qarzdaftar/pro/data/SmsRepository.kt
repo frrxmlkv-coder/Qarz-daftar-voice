@@ -18,13 +18,27 @@ data class SmsDraft(
     val body: String,
     /** Shu turdagi SMS oxirgi 24 soatda allaqachon yuborilganmi. */
     val alreadySentRecently: Boolean,
+    /** true – SMS ilovasini ochmasdan, to'g'ridan-to'g'ri yuboriladi. */
+    val autoSend: Boolean = false,
 )
 
 @Singleton
 class SmsRepository @Inject constructor(
     private val dao: SmsDao,
     private val audit: AuditLogger,
+    private val sender: SmsSender,
+    private val settings: SettingsRepository,
 ) {
+    /** Avtomatik yuborish yoqilgan va ruxsat berilganmi. */
+    suspend fun canAutoSend(): Boolean = settings.current().smsAutoSend && sender.hasPermission()
+
+    /** To'g'ridan-to'g'ri yuborish va tarixga yozish. */
+    suspend fun sendDirect(d: SmsDraft, body: String): Result<Int> =
+        sender.send(d.phone, body).onSuccess { dao.insertLog(SmsLogEntity(customerId = d.customerId, debtId = d.debtId, type = d.type, phone = d.phone, body = body)) }
+
+    suspend fun sentWithin(customerId: Long, type: SmsType, millis: Long): Boolean =
+        dao.countAnySince(customerId, type, System.currentTimeMillis() - millis) > 0
+
     fun templates(): Flow<List<SmsTemplateEntity>> = dao.observeTemplates()
     fun logs(): Flow<List<SmsLogEntity>> = dao.observeLogs()
 
@@ -49,7 +63,7 @@ class SmsRepository @Inject constructor(
         val template = dao.template(type)?.body ?: DEFAULTS.getValue(type)
         val body = render(template, name, amount, remaining, dueDate, shop)
         val recent = dao.countSince(customerId, debtId, type, System.currentTimeMillis() - 24 * 3600_000L) > 0
-        return SmsDraft(customerId, debtId, type, phone, body, recent)
+        return SmsDraft(customerId, debtId, type, phone, body, recent, canAutoSend())
     }
 
     suspend fun logSent(d: SmsDraft, finalBody: String) {

@@ -208,5 +208,13 @@ class DebtDetailViewModel @Inject constructor(
         _sms.value = null
     }
 
+    fun smsSendDirect(body: String) = viewModelScope.launch {
+        val d = _sms.value ?: return@launch
+        _sms.value = null
+        sms.sendDirect(d, body)
+            .onSuccess { parts -> _events.emit("SMS yuborildi" + if (parts > 1) " ($parts qism)" else "") }
+            .onFailure { _events.emit("SMS yuborilmadi: ${it.message}") }
+    }
+
     fun dismissSms() { _sms.value = null }
 }

@@ -41,6 +41,8 @@ data class AppSettings(
     val ttsVoice: String = "",
     val ttsRate: Int = 100,
     val ttsPitch: Int = 105,
+    val smsAutoSend: Boolean = false,
+    val smsDailyReminders: Boolean = false,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -67,6 +69,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
         val secure = booleanPreferencesKey("secure_screen")
         val voiceSystem = booleanPreferencesKey("voice_system_dialog")
         val ttsVoice = stringPreferencesKey("tts_voice")
+        val smsAuto = booleanPreferencesKey("sms_auto")
+        val smsDaily = booleanPreferencesKey("sms_daily")
         val ttsRate = intPreferencesKey("tts_rate")
         val ttsPitch = intPreferencesKey("tts_pitch")
         val dashHidden = androidx.datastore.preferences.core.stringSetPreferencesKey("dash_hidden")
@@ -91,6 +95,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
             ttsVoice = p[K.ttsVoice] ?: "",
             ttsRate = p[K.ttsRate] ?: 100,
             ttsPitch = p[K.ttsPitch] ?: 105,
+            smsAutoSend = p[K.smsAuto] ?: false,
+            smsDailyReminders = p[K.smsDaily] ?: false,
         )
     }
 
@@ -106,6 +112,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
     suspend fun setReminders(v: Boolean) = ds.edit { it[K.reminders] = v }
     suspend fun setBiometric(v: Boolean) = ds.edit { it[K.bio] = v }
     suspend fun setAutoLock(min: Int) = ds.edit { it[K.autoLock] = min }
+    suspend fun setSmsAuto(v: Boolean) = ds.edit { it[K.smsAuto] = v; if (!v) it[K.smsDaily] = false }
+    suspend fun setSmsDaily(v: Boolean) = ds.edit { it[K.smsDaily] = v }
     suspend fun setTts(voice: String, rate: Int, pitch: Int) = ds.edit { it[K.ttsVoice] = voice; it[K.ttsRate] = rate; it[K.ttsPitch] = pitch }
     suspend fun setVoiceSystemDialog(v: Boolean) = ds.edit { it[K.voiceSystem] = v }
     suspend fun setSecureScreen(v: Boolean) = ds.edit { it[K.secure] = v }

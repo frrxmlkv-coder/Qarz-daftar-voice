@@ -245,5 +245,5 @@ fun DebtDetailScreen(nav: NavHostController) {
             dismissButton = { TextButton(onClick = { editing = false }) { Text("Bekor") } },
         )
     }
-    smsDraft?.let { d -> SmsDraftDialog(d, onSent = { vm.smsSent(it) }, onDismiss = { vm.dismissSms() }) }
+    smsDraft?.let { d -> SmsDraftDialog(d, onSent = { vm.smsSent(it) }, onDismiss = { vm.dismissSms() }, onSendDirect = { vm.smsSendDirect(it) }) }
 }

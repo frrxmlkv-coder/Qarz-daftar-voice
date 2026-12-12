@@ -102,6 +102,12 @@ interface SmsDao {
            AND ((:debtId IS NULL AND debtId IS NULL) OR debtId = :debtId) AND createdAt >= :since"""
     )
     suspend fun countSince(customerId: Long, debtId: Long?, type: SmsType, since: Long): Int
+
+    @Query("SELECT COUNT(*) FROM sms_logs WHERE customerId = :customerId AND type = :type AND createdAt >= :since")
+    suspend fun countAnySince(customerId: Long, type: SmsType, since: Long): Int
+
+    @Query("SELECT COUNT(*) FROM sms_logs WHERE createdAt >= :since")
+    suspend fun countAllSince(since: Long): Int
 }
 
 @Dao

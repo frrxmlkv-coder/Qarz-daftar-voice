@@ -36,7 +36,7 @@ import uz.qarzdaftar.pro.design.AppColors
  * Operator narxi foydalanuvchi tarifiga ko'ra olinadi.
  */
 @Composable
-fun SmsDraftDialog(draft: SmsDraft, onSent: (String) -> Unit, onDismiss: () -> Unit) {
+fun SmsDraftDialog(draft: SmsDraft, onSent: (String) -> Unit, onDismiss: () -> Unit, onSendDirect: (String) -> Unit = onSent) {
     val context = LocalContext.current
     var body by remember(draft) { mutableStateOf(draft.body) }
     val segments = (body.length + 69) / 70
@@ -46,6 +46,7 @@ fun SmsDraftDialog(draft: SmsDraft, onSent: (String) -> Unit, onDismiss: () -> U
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Kimga: ${draft.phone}")
+                if (draft.autoSend) Text("To'g'ridan-to'g'ri yuboriladi (SIM-kartangizdan)", fontSize = 12.sp, color = AppColors.finance.info)
                 OutlinedTextField(body, { body = it }, modifier = Modifier.fillMaxWidth(), minLines = 4)
                 Text("${body.length} belgi · taxminan $segments ta SMS (kirill/apostrof bilan 70 belgidan)", fontSize = 12.sp)
                 if (draft.alreadySentRecently) {
@@ -58,9 +59,13 @@ fun SmsDraftDialog(draft: SmsDraft, onSent: (String) -> Unit, onDismiss: () -> U
             }
         },
         confirmButton = {
-            TextButton(enabled = body.isNotBlank(), onClick = {
-                if (openSmsApp(context, draft.phone, body)) onSent(body) else onDismiss()
-            }) { Text("SMS ilovasida ochish") }
+            if (draft.autoSend) {
+                TextButton(enabled = body.isNotBlank(), onClick = { onSendDirect(body) }) { Text("Yuborish") }
+            } else {
+                TextButton(enabled = body.isNotBlank(), onClick = {
+                    if (openSmsApp(context, draft.phone, body)) onSent(body) else onDismiss()
+                }) { Text("SMS ilovasida ochish") }
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Bekor") } },
     )

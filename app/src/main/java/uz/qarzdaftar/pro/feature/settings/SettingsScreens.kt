@@ -91,6 +91,8 @@ class SettingsViewModel @Inject constructor(
     fun setVoiceLanguage(v: String) = viewModelScope.launch { repo.setVoiceLanguage(v) }
     fun setVoiceSystemDialog(v: Boolean) = viewModelScope.launch { repo.setVoiceSystemDialog(v) }
     fun setReminders(v: Boolean) = viewModelScope.launch { repo.setReminders(v) }
+    fun setSmsAuto(v: Boolean) = viewModelScope.launch { repo.setSmsAuto(v) }
+    fun setSmsDaily(v: Boolean) = viewModelScope.launch { repo.setSmsDaily(v) }
     fun setProfile(shop: String, owner: String) = viewModelScope.launch { repo.setProfile(shop, owner) }
 }
 
@@ -196,6 +198,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                         )
                     }
                 }
+
+                SectionTitle("SMS")
+                SmsSettings(vm, s)
 
                 SectionTitle("Eslatmalar")
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -308,5 +313,47 @@ private fun VoicePicker(vm: SettingsViewModel, s: AppSettings) {
                 "Yumshoq ayol ovozi uchun ohangni 110–120% ga qo'ying.",
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+
+@Composable
+private fun SmsSettings(vm: SettingsViewModel, s: AppSettings) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val hasTelephony = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TELEPHONY)
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) vm.setSmsAuto(true)
+        else scope.launch { snackbar.showSnackbar("Ruxsat berilmadi — SMS ilovasi orqali yuborish rejimi qoladi") }
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            ToggleRow(
+                "Avtomatik yuborish",
+                if (!hasTelephony) "Bu qurilmada SIM-karta/telefon moduli yo'q"
+                else "SMS ilovasini ochmasdan, bir tugma bilan yuboriladi (SIM-kartangizdan, operator narxida)",
+                s.smsAutoSend, enabled = hasTelephony,
+            ) { on ->
+                if (!on) vm.setSmsAuto(false)
+                else if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.SEND_SMS) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED) vm.setSmsAuto(true)
+                else launcher.launch(android.Manifest.permission.SEND_SMS)
+            }
+            if (s.smsAutoSend) {
+                HorizontalDivider()
+                ToggleRow(
+                    "Har kuni avtomatik eslatma (09:00)",
+                    "Muddati o'tgan qarzdorlarga – 3 kunda bir marta; ertaga to'lashi kerak bo'lganlarga – bir marta. Kuniga ko'pi bilan 25 ta SMS.",
+                    s.smsDailyReminders,
+                ) { vm.setSmsDaily(it) }
+            }
+            Text(
+                "Faqat «SMS eslatmalar» yoqilgan va telefoni kiritilgan mijozlarga yuboriladi. Har bir SMS «SMS tarixi»da saqlanadi.",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp),
+            )
+        }
     }
 }

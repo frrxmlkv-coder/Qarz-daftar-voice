@@ -218,7 +218,7 @@ fun CustomerDetailScreen(nav: NavHostController) {
             onDismiss = { payDirection = null },
         )
     }
-    smsDraft?.let { d -> SmsDraftDialog(d, onSent = { vm.smsSent(it) }, onDismiss = { vm.dismissSms() }) }
+    smsDraft?.let { d -> SmsDraftDialog(d, onSent = { vm.smsSent(it) }, onDismiss = { vm.dismissSms() }, onSendDirect = { vm.smsSendDirect(it) }) }
     if (confirmDelete) {
         ConfirmDialog(
             "Mijozni o'chirasizmi?",
