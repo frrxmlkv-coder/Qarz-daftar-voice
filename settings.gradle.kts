@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "QarzDaftarVoice"
+rootProject.name = "OvozliQarzDaftarPro"
 include(":app")

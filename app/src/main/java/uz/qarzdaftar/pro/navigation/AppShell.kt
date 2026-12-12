@@ -1,0 +1,225 @@
+package uz.qarzdaftar.pro.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import uz.qarzdaftar.pro.feature.backup.BackupScreen
+import uz.qarzdaftar.pro.feature.calendar.CalendarScreen
+import uz.qarzdaftar.pro.feature.customers.ArchiveScreen
+import uz.qarzdaftar.pro.feature.customers.CustomerDetailScreen
+import uz.qarzdaftar.pro.feature.customers.CustomerEditScreen
+import uz.qarzdaftar.pro.feature.customers.CustomersScreen
+import uz.qarzdaftar.pro.feature.dashboard.DashboardScreen
+import uz.qarzdaftar.pro.feature.debts.DebtDetailScreen
+import uz.qarzdaftar.pro.feature.debts.DebtsScreen
+import uz.qarzdaftar.pro.feature.debts.NewDebtScreen
+import uz.qarzdaftar.pro.feature.security.SecurityScreen
+import uz.qarzdaftar.pro.feature.settings.AboutScreen
+import uz.qarzdaftar.pro.feature.settings.AuditScreen
+import uz.qarzdaftar.pro.feature.settings.MoreScreen
+import uz.qarzdaftar.pro.feature.settings.SettingsScreen
+import uz.qarzdaftar.pro.feature.sms.SmsLogsScreen
+import uz.qarzdaftar.pro.feature.sms.SmsTemplatesScreen
+import uz.qarzdaftar.pro.feature.voice.VoiceAssistantScreen
+import uz.qarzdaftar.pro.feature.voice.VoiceSheetHost
+import uz.qarzdaftar.pro.feature.voice.VoiceViewModel
+
+object Routes {
+    const val DASHBOARD = "dashboard"
+    const val CUSTOMERS = "customers"
+    const val DEBTS = "debts"
+    const val CALENDAR = "calendar"
+    const val MORE = "more"
+    const val VOICE = "voice"
+    const val SMS_TEMPLATES = "sms_templates"
+    const val SMS_LOGS = "sms_logs"
+    const val SECURITY = "security"
+    const val BACKUP = "backup"
+    const val SETTINGS = "settings"
+    const val ABOUT = "about"
+    const val AUDIT = "audit"
+    const val ARCHIVE = "archive"
+
+    fun customer(id: Long) = "customer/$id"
+    fun customerEdit(id: Long = 0) = "customer_edit/$id"
+    fun debt(id: Long) = "debt/$id"
+    fun debtCreated(id: Long) = "debt/$id?new=true"
+    fun newDebt(customerId: Long = 0, direction: String = "GIVEN") = "debt_new?customerId=$customerId&direction=$direction"
+    fun debts(filter: String) = "debts?filter=$filter"
+}
+
+/** Ekranlar orasida xabar ko'rsatish uchun umumiy snackbar. */
+val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("Snackbar yo'q") }
+
+private data class TopItem(val route: String, val label: String, val icon: ImageVector)
+
+private val topItems = listOf(
+    TopItem(Routes.DASHBOARD, "Bosh sahifa", Icons.Default.Dashboard),
+    TopItem(Routes.CUSTOMERS, "Mijozlar", Icons.Default.Groups),
+    TopItem(Routes.DEBTS, "Qarzlar", Icons.AutoMirrored.Filled.ReceiptLong),
+    TopItem(Routes.CALENDAR, "Muddatlar", Icons.Default.CalendarMonth),
+    TopItem(Routes.MORE, "Ko'proq", Icons.Default.MoreHoriz),
+)
+
+@Composable
+fun AppShell(openRequest: String?, onOpenHandled: () -> Unit) {
+    val nav = rememberNavController()
+    val snackbar = remember { SnackbarHostState() }
+    val voiceVm: VoiceViewModel = hiltViewModel()
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val backStack by nav.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route.orEmpty()
+    val currentTop = topItems.firstOrNull { route.startsWith(it.route) }?.route
+
+    LaunchedEffect(openRequest) {
+        if (openRequest == "calendar") { navigateTop(nav, Routes.CALENDAR); onOpenHandled() }
+    }
+
+    val showMic = route != Routes.VOICE && !route.startsWith("customer_edit") && !route.startsWith("debt_new")
+
+    CompositionLocalProvider(LocalSnackbar provides snackbar) {
+        Row(Modifier.fillMaxSize()) {
+            if (wide) {
+                NavigationRail(
+                    header = {
+                        FloatingActionButton(onClick = { voiceVm.startListening() }, containerColor = MaterialTheme.colorScheme.primary) {
+                            Icon(Icons.Default.Mic, "Ovozli buyruq")
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    },
+                ) {
+                    topItems.forEach { item ->
+                        NavigationRailItem(
+                            selected = currentTop == item.route,
+                            onClick = { navigateTop(nav, item.route) },
+                            icon = { Icon(item.icon, null) },
+                            label = { Text(item.label) },
+                        )
+                    }
+                }
+            }
+            Scaffold(
+                modifier = Modifier.weight(1f),
+                snackbarHost = { SnackbarHost(snackbar) },
+                bottomBar = {
+                    if (!wide && currentTop != null) {
+                        NavigationBar {
+                            topItems.forEach { item ->
+                                NavigationBarItem(
+                                    selected = currentTop == item.route,
+                                    onClick = { navigateTop(nav, item.route) },
+                                    icon = { Icon(item.icon, null) },
+                                    label = { Text(item.label, maxLines = 1) },
+                                )
+                            }
+                        }
+                    }
+                },
+                floatingActionButton = {
+                    if (!wide && showMic) {
+                        FloatingActionButton(
+                            onClick = { voiceVm.startListening() },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) { Icon(Icons.Default.Mic, "Ovozli buyruq", modifier = Modifier.size(28.dp)) }
+                    }
+                },
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()), contentAlignment = Alignment.TopCenter) {
+                    AppNavHost(nav)
+                }
+            }
+        }
+        VoiceSheetHost(voiceVm, nav)
+    }
+}
+
+fun navigateTop(nav: NavHostController, route: String) {
+    nav.navigate(route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+@Composable
+private fun AppNavHost(nav: NavHostController) {
+    val back: () -> Unit = { nav.popBackStack() }
+    NavHost(nav, startDestination = Routes.DASHBOARD) {
+        composable(Routes.DASHBOARD) { DashboardScreen(nav) }
+        composable(Routes.CUSTOMERS) { CustomersScreen(nav) }
+        composable(
+            "debts?filter={filter}",
+            arguments = listOf(navArgument("filter") { type = NavType.StringType; defaultValue = "" }),
+        ) { DebtsScreen(nav) }
+        composable(Routes.CALENDAR) { CalendarScreen(nav) }
+        composable(Routes.MORE) { MoreScreen(nav) }
+        composable(Routes.VOICE) { VoiceAssistantScreen(nav) }
+        composable(Routes.SMS_TEMPLATES) { SmsTemplatesScreen(back) }
+        composable(Routes.SMS_LOGS) { SmsLogsScreen(back) }
+        composable(Routes.SECURITY) { SecurityScreen(back) }
+        composable(Routes.BACKUP) { BackupScreen(back) }
+        composable(Routes.SETTINGS) { SettingsScreen(back) }
+        composable(Routes.ABOUT) { AboutScreen(back) }
+        composable(Routes.AUDIT) { AuditScreen(back) }
+        composable(Routes.ARCHIVE) { ArchiveScreen(nav) }
+        composable("customer/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerDetailScreen(nav) }
+        composable("customer_edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerEditScreen(nav) }
+        composable(
+            "debt/{id}?new={new}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType },
+                navArgument("new") { type = NavType.BoolType; defaultValue = false },
+            ),
+        ) { DebtDetailScreen(nav) }
+        composable(
+            "debt_new?customerId={customerId}&direction={direction}",
+            arguments = listOf(
+                navArgument("customerId") { type = NavType.LongType; defaultValue = 0L },
+                navArgument("direction") { type = NavType.StringType; defaultValue = "GIVEN" },
+            ),
+        ) { NewDebtScreen(nav) }
+    }
+}

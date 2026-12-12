@@ -1,0 +1,426 @@
+package uz.qarzdaftar.pro.voice
+
+import java.time.LocalDate
+import kotlin.math.roundToLong
+
+enum class VoiceIntent(val label: String) {
+    DEBT_GIVEN("Qarz berish"),
+    DEBT_TAKEN("Qarz olish"),
+    PAYMENT_RECEIVED("To'lov qabul qilish"),
+    PAYMENT_MADE("Qarzni qaytarish"),
+    QUERY_BALANCE("Qarzni so'rash"),
+    TOP_DEBTORS("Eng katta qarzdorlar"),
+    DUE_LIST("To'lov muddatlari"),
+    OVERDUE_LIST("Muddati o'tganlar"),
+    EXPENSE("Xarajat"),
+    SALE("Savdo"),
+    PROFIT("Foyda"),
+    UNKNOWN("Tushunilmadi"),
+}
+
+data class VoiceCommand(
+    val intent: VoiceIntent,
+    val name: String?,
+    val amount: Long?,
+    /** Operatsiya sanasi (bugun/kecha). null – bugun. */
+    val date: LocalDate?,
+    /** Qarz qaytarish muddati ("ertaga", "10 kunga", "bir oyga"). */
+    val dueDate: LocalDate?,
+    /** Ro'yxat buyruqlari uchun: nechta mijoz. */
+    val count: Int?,
+    /** DUE_LIST uchun: bugundan necha kun keyin (0 – bugun, 1 – ertaga). */
+    val dayOffset: Int?,
+    val rawText: String,
+) {
+    val isMoneyOperation get() = intent in setOf(VoiceIntent.DEBT_GIVEN, VoiceIntent.DEBT_TAKEN, VoiceIntent.PAYMENT_RECEIVED, VoiceIntent.PAYMENT_MADE)
+}
+
+/**
+ * O'zbekcha (lotin/kirill) va asosiy ruscha ovozli buyruqlar tahlilchisi.
+ * Android'ga bog'liq emas – to'liq unit test qilinadi.
+ */
+object VoiceParser {
+
+    // ================= Normallashtirish =================
+
+    private val cyr = mapOf(
+        'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'ғ' to "g'", 'д' to "d", 'е' to "e", 'ё' to "yo",
+        'ж' to "j", 'з' to "z", 'и' to "i", 'й' to "y", 'к' to "k", 'қ' to "q", 'л' to "l", 'м' to "m",
+        'н' to "n", 'о' to "o", 'ў' to "o'", 'п' to "p", 'р' to "r", 'с' to "s", 'т' to "t", 'у' to "u",
+        'ф' to "f", 'х' to "x", 'ҳ' to "h", 'ц' to "s", 'ч' to "ch", 'ш' to "sh", 'щ' to "sh", 'ъ' to "'", 'ь' to "",
+        'э' to "e", 'ю' to "yu", 'я' to "ya", 'ы' to "i",
+    )
+
+    fun normalize(input: String): String {
+        val sb = StringBuilder()
+        for (ch in input.lowercase()) sb.append(cyr[ch] ?: ch.toString())
+        var s = sb.toString().replace(Regex("[ʻʼ‘’`´′]"), "'")
+        val groups = Regex("(\\d)[ .,\\u00A0](?=\\d{3}(\\D|$))")
+        while (groups.containsMatchIn(s)) s = groups.replace(s, "$1")
+        return s.replace(Regex("(\\d),(\\d)"), "$1.$2")
+            .replace(Regex("(\\d)-(?=[a-z])"), "$1 ")          // 15-dekabr -> 15 dekabr
+            .replace(Regex("(\\d)([a-z'])"), "$1 $2")          // 50ming -> 50 ming
+            .replace(Regex("[,!?;:\"«»()\\-–—]"), " ")
+            .replace(Regex("\\.(?!\\d)"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
+    /** Solishtirish kaliti: apostroflarsiz. */
+    fun key(s: String): String = normalize(s).replace("'", "")
+
+    /** Yumshoq kalit: "Aliyev"/"Алиев", "Xasan"/"Hasan" bir xil chiqadi. */
+    fun looseKey(s: String): String = key(s).replace("iy", "i").replace("ye", "e").replace('x', 'h').replace("ts", "s")
+
+    // ================= Sonlar =================
+
+    private sealed interface NumTok {
+        data class Value(val v: Double) : NumTok
+        data object Hundred : NumTok
+        data class Mult(val v: Long) : NumTok
+        data object Half : NumTok
+    }
+
+    private val units = mapOf(
+        // o'zbekcha
+        "nol" to 0, "bir" to 1, "ikki" to 2, "uch" to 3, "tort" to 4, "besh" to 5, "olti" to 6, "yetti" to 7,
+        "etti" to 7, "sakkiz" to 8, "toqqiz" to 9, "on" to 10, "yigirma" to 20, "ottiz" to 30, "qirq" to 40,
+        "ellik" to 50, "oltmish" to 60, "yetmish" to 70, "sakson" to 80, "toqson" to 90, "bitta" to 1,
+        // ruscha (transliteratsiyada)
+        "odin" to 1, "odna" to 1, "dva" to 2, "dve" to 2, "tri" to 3, "chetire" to 4, "pyat" to 5, "shest" to 6,
+        "sem" to 7, "vosem" to 8, "devyat" to 9, "desyat" to 10, "dvadsat" to 20, "tridsat" to 30, "sorok" to 40,
+        "pyatdesyat" to 50, "shestdesyat" to 60, "semdesyat" to 70, "vosemdesyat" to 80, "devyanosto" to 90,
+        "sto" to 100, "dvesti" to 200, "trista" to 300, "chetiresta" to 400, "pyatsot" to 500, "shestsot" to 600,
+        "semsot" to 700, "vosemsot" to 800, "devyatsot" to 900,
+    )
+    private val multipliers = mapOf(
+        "ming" to 1_000L, "k" to 1_000L, "tisyach" to 1_000L, "tisyachi" to 1_000L, "tisyacha" to 1_000L, "tisyachu" to 1_000L,
+        "million" to 1_000_000L, "milion" to 1_000_000L, "mln" to 1_000_000L, "millon" to 1_000_000L,
+        "milliona" to 1_000_000L, "millionov" to 1_000_000L,
+        "milliard" to 1_000_000_000L, "mlrd" to 1_000_000_000L,
+    )
+    private val numSuffixes = listOf("tasini", "gacha", "tasi", "lab", "lik", "dan", "ta", "ga", "ni", "i")
+
+    private fun numTokOf(raw: String): NumTok? {
+        raw.toDoubleOrNull()?.let { return NumTok.Value(it) }
+        val t = raw.replace("'", "")
+        fun lookup(w: String): NumTok? = when {
+            w == "yuz" -> NumTok.Hundred
+            w == "yarim" || w == "polovina" -> NumTok.Half
+            units.containsKey(w) -> NumTok.Value(units.getValue(w).toDouble())
+            multipliers.containsKey(w) -> NumTok.Mult(multipliers.getValue(w))
+            else -> null
+        }
+        lookup(t)?.let { return it }
+        for (suf in numSuffixes) {
+            if (t.length > suf.length + 1 && t.endsWith(suf)) lookup(t.dropLast(suf.length))?.let { return it }
+        }
+        return null
+    }
+
+    private fun isNum(t: String) = numTokOf(t) != null
+
+    /** Son ketidan kelsa, bu son summa emas (muddat, dona, sana). */
+    private fun isNonMoneyUnit(t: String?): Boolean {
+        if (t == null) return false
+        val k = t.replace("'", "")
+        return k.startsWith("kun") || k.startsWith("hafta") || k == "oy" || k.startsWith("oyg") || k.startsWith("oyd") ||
+            k.startsWith("oyl") || k.startsWith("dona") || k.startsWith("yil") || k.startsWith("mijoz") ||
+            k.startsWith("den") || k.startsWith("nedel") || k.startsWith("mesyas") || monthIndex(k) != null
+    }
+
+    data class Span(val value: Long, val start: Int, val end: Int)
+
+    /** Barcha sonli bo'laklar. */
+    internal fun numberSpans(tokens: List<String>): List<Span> {
+        val out = mutableListOf<Span>()
+        var i = 0
+        while (i < tokens.size) {
+            val k = tokens[i].replace("'", "")
+            val loneOn = k == "on" && !(i + 1 < tokens.size && isNum(tokens[i + 1]))
+            val loneBir = (k == "bir" || k == "odin") && !(i + 1 < tokens.size && isNum(tokens[i + 1])) &&
+                !(i + 1 < tokens.size && isNonMoneyUnit(tokens[i + 1]))
+            if (isNum(tokens[i]) && !loneOn && !loneBir) {
+                var total = 0.0
+                var current = 0.0
+                val start = i
+                while (i < tokens.size) {
+                    val nt = numTokOf(tokens[i]) ?: break
+                    when (nt) {
+                        is NumTok.Value -> current += nt.v
+                        NumTok.Half -> current += 0.5
+                        NumTok.Hundred -> current = (if (current == 0.0) 1.0 else current) * 100
+                        is NumTok.Mult -> {
+                            total += (if (current == 0.0) 1.0 else current) * nt.v
+                            current = 0.0
+                        }
+                    }
+                    i++
+                }
+                val v = (total + current).roundToLong()
+                if (v > 0) out += Span(v, start, i)
+            } else i++
+        }
+        return out
+    }
+
+    internal fun findAmount(tokens: List<String>): Span? =
+        numberSpans(tokens).firstOrNull { !isNonMoneyUnit(tokens.getOrNull(it.end)) }
+
+    // ================= Sanalar =================
+
+    private val monthNames = listOf(
+        listOf("yanvar", "yanvarya", "yanvarya"), listOf("fevral", "fevralya"), listOf("mart", "marta"),
+        listOf("aprel", "aprelya"), listOf("may", "maya"), listOf("iyun", "iyunya", "iyuni"), listOf("iyul", "iyulya"),
+        listOf("avgust", "avgusta"), listOf("sentabr", "sentyabr", "sentyabrya"), listOf("oktabr", "oktyabr", "oktyabrya"),
+        listOf("noyabr", "noyabrya"), listOf("dekabr", "dekabrya"),
+    )
+
+    private fun monthIndex(k: String): Int? {
+        for ((i, names) in monthNames.withIndex()) {
+            for (n in names) {
+                if (k == n || (k.startsWith(n) && k.length - n.length <= 5 && n.length >= 4)) return i + 1
+            }
+        }
+        return null
+    }
+
+    internal data class DateInfo(val date: LocalDate?, val due: LocalDate?, val dayOffset: Int?, val usedTokens: Set<Int>)
+
+    internal fun parseDates(tokens: List<String>, today: LocalDate): DateInfo {
+        var date: LocalDate? = null
+        var due: LocalDate? = null
+        var offset: Int? = null
+        val used = mutableSetOf<Int>()
+        val keys = tokens.map { it.replace("'", "") }
+        val spans = numberSpans(tokens)
+
+        for ((i, k) in keys.withIndex()) {
+            when {
+                k == "kecha" || k == "vchera" -> { date = today.minusDays(1); used += i; offset = offset ?: -1 }
+                k.startsWith("bugun") || k == "segodnya" -> { offset = offset ?: 0; used += i }
+                k.startsWith("ertaga") || k.startsWith("ertang") || k == "zavtra" -> { due = today.plusDays(1); offset = 1; used += i }
+                k.startsWith("indinga") || k == "poslezavtra" -> { due = today.plusDays(2); offset = 2; used += i }
+            }
+        }
+        // "10 kunga", "2 haftaga", "bir oyga", "15 dekabrgacha"
+        for (s in spans) {
+            val next = keys.getOrNull(s.end) ?: continue
+            val n = s.value
+            val d: LocalDate? = when {
+                next.startsWith("kun") || next.startsWith("den") || next.startsWith("dnya") -> today.plusDays(n)
+                next.startsWith("hafta") || next.startsWith("nedel") -> today.plusWeeks(n)
+                next == "oy" || next.startsWith("oyg") || next.startsWith("oyd") || next.startsWith("mesyas") -> today.plusMonths(n)
+                monthIndex(next) != null && n in 1..31 -> {
+                    val m = monthIndex(next)!!
+                    var cand = runCatching { LocalDate.of(today.year, m, n.toInt()) }.getOrNull()
+                    if (cand != null && cand.isBefore(today.minusDays(1))) cand = cand.plusYears(1)
+                    cand
+                }
+                else -> null
+            }
+            if (d != null) { due = d; for (j in s.start..s.end) used += j }
+        }
+        // "bir haftaga" / "haftaga" (sonsiz)
+        if (due == null) {
+            for ((i, k) in keys.withIndex()) {
+                val d = when {
+                    k == "haftaga" || k == "haftadan" -> today.plusWeeks(1)
+                    k == "oyga" || k == "oydan" -> today.plusMonths(1)
+                    k == "oxirigacha" && keys.getOrNull(i - 1) == "oy" -> today.withDayOfMonth(today.lengthOfMonth())
+                    else -> null
+                }
+                if (d != null) { due = d; used += i }
+            }
+        }
+        return DateInfo(date, due, offset, used)
+    }
+
+    // ================= Niyat =================
+
+    private fun List<String>.anyK(pred: (String) -> Boolean) = any { pred(it.replace("'", "")) }
+
+    internal fun detectIntent(tokens: List<String>, hasAmount: Boolean): VoiceIntent {
+        val t = tokens
+
+        // Hali qo'llab-quvvatlanmaydigan bo'limlar (keyingi bosqich): xarajat, savdo, foyda
+        if (t.anyK { it.startsWith("xarajat") || it.startsWith("harajat") || it.startsWith("rasxod") }) return VoiceIntent.EXPENSE
+        if (t.anyK { it.startsWith("savdo") || it.startsWith("sotil") || it.startsWith("sotdim") || it.startsWith("prodal") || it.startsWith("prodaj") })
+            return VoiceIntent.SALE
+        if (t.anyK { it.startsWith("foyda") || it.startsWith("pribil") }) return VoiceIntent.PROFIT
+
+        val show = t.anyK { it.startsWith("korsat") || it.startsWith("royxat") || it.startsWith("pokaj") || it == "kimlar" || it.startsWith("kerak") }
+        if (!hasAmount) {
+            if (t.anyK { it == "eng" || it == "samie" || it == "samiy" } && t.anyK { it.startsWith("qarzdor") || it.startsWith("kop") || it.startsWith("dolj") })
+                return VoiceIntent.TOP_DEBTORS
+            if (t.anyK { it.startsWith("muddati") || it.startsWith("prosroch") } && t.anyK { it.startsWith("otgan") || it.startsWith("prosroch") })
+                return VoiceIntent.OVERDUE_LIST
+            if (show && t.anyK { it.startsWith("tolash") || it.startsWith("tolayd") || it.startsWith("muddat") || it.startsWith("oplat") })
+                return VoiceIntent.DUE_LIST
+            if (t.anyK { it == "qancha" || it == "necha" || it == "skolko" || it == "balans" || it == "qoldiq" || it == "qoldigi" })
+                return VoiceIntent.QUERY_BALANCE
+        }
+
+        val hasQarzim = t.anyK { it.startsWith("qarzim") || it.startsWith("qarzlarim") }
+        val hasHisDebt = t.anyK { it == "qarzini" || it == "qarzidan" || it == "pulini" || it == "qarzi" }
+        val hasQarz = t.anyK { it.startsWith("qarz") || it.startsWith("dolg") || it.startsWith("nasiya") }
+
+        // Men qaytardim -> PAYMENT_MADE
+        if (t.anyK { it == "toladim" || it == "qaytardim" || it == "uzdim" || it == "uzib berdim" })
+            return VoiceIntent.PAYMENT_MADE
+        if (t.anyK { it == "berdim" } && hasQarzim) return VoiceIntent.PAYMENT_MADE
+
+        // Mijoz to'ladi -> PAYMENT_RECEIVED
+        if (t.anyK {
+                it.startsWith("toladi") || it.startsWith("tolab") || it.startsWith("tolov") || it.startsWith("qaytardi") ||
+                    it.startsWith("qaytarib") || it == "uzdi" || it == "uzib" || it == "berdi" || it == "berib" || it == "berdilar" ||
+                    it == "keltirdi" || it == "kiritdi" || it == "tushdi" ||
+                    it.startsWith("zaplatil") || it.startsWith("vernul") || it.startsWith("oplatil") || it.startsWith("otdal") || it.startsWith("pogasil")
+            }) return VoiceIntent.PAYMENT_RECEIVED
+
+        if (t.anyK { it == "oldim" || it == "vzyal" || it == "zanyal" || it == "vzyala" || it == "zanyala" }) {
+            return when {
+                hasHisDebt -> VoiceIntent.PAYMENT_RECEIVED
+                hasQarz || t.anyK { it == "zanyal" || it == "zanyala" } -> VoiceIntent.DEBT_TAKEN
+                else -> VoiceIntent.PAYMENT_RECEIVED
+            }
+        }
+
+        if (hasAmount) return VoiceIntent.DEBT_GIVEN
+        if (t.anyK { it == "qancha" || it == "skolko" }) return VoiceIntent.QUERY_BALANCE
+        return VoiceIntent.UNKNOWN
+    }
+
+    // ================= Ism =================
+
+    private val stopWords = setOf(
+        "som", "sum", "somlik", "somga", "somni", "pul", "puli", "pulini", "pulni", "qarz", "qarzi", "qarzini", "qarzidan",
+        "qarzga", "qarzim", "qarzimni", "qarzdor", "qarzdorlar", "nasiya", "nasiyaga", "yoz", "yozib", "yozing", "yozgin",
+        "qoy", "qoying", "menga", "men", "bugun", "bugungi", "kecha", "ertaga", "indinga", "iltimos", "endi", "yana", "hozir",
+        "qancha", "necha", "bor", "bormi", "edi", "ekan", "dan", "ga", "va", "ham", "uchun", "mijoz", "mijozga", "mijozni",
+        "mijozlarni", "mijozi", "qoldiq", "qoldigi", "balans", "korsat", "korsating", "uning", "ning", "eng", "kop", "kerak",
+        "muddati", "muddat", "muddatga", "haftaga", "oyga", "kunga", "oy", "kun", "hafta", "oxirigacha", "gacha",
+        // ruscha
+        "dolg", "dolga", "v", "ya", "u", "mne", "segodnya", "vchera", "zavtra", "sumov", "summ", "rubley", "skolko",
+        "zapishi", "zapisat", "na", "do",
+    )
+
+    private fun isStopOrVerb(t: String): Boolean {
+        val k = t.replace("'", "")
+        if (k in stopWords) return true
+        val verbPrefixes = listOf(
+            "tola", "qaytar", "qarz", "nasiya", "korsat", "yozib", "qosh", "xarajat", "savdo", "sotil", "foyda",
+            "zaplatil", "vernul", "oplatil", "otdal", "pogasil", "dolg", "pokaj", "muddat",
+        )
+        if (verbPrefixes.any { k.startsWith(it) }) return true
+        return k in setOf(
+            "oldi", "oldim", "olib", "olgan", "berdi", "berdim", "berib", "berdilar", "uzdi", "uzdim", "uzib",
+            "keldi", "ketdi", "keltirdi", "kiritdi", "tushdi", "qoldi", "vzyal", "vzyala", "zanyal", "zanyala", "dal", "dala",
+        ) || monthIndex(k) != null
+    }
+
+    private fun stripCase(word: String): String {
+        val w = word
+        for (suf in listOf("ning", "dan", "lar", "ga", "ni")) {
+            if (w.endsWith(suf) && w.length - suf.length >= 3) return w.dropLast(suf.length)
+        }
+        if (w.endsWith("ka") && w.length >= 5 && w[w.length - 3] == 'k') return w.dropLast(2)
+        if (w.endsWith("qa") && w.length >= 5 && w[w.length - 3] == 'q') return w.dropLast(2)
+        // ruscha jo'nalish: Алиеву -> Aliev, Иванову -> Ivanov
+        if ((w.endsWith("vu") || w.endsWith("nu")) && w.length >= 5) return w.dropLast(1)
+        return w
+    }
+
+    private fun titleCase(s: String) = s.split(" ").filter { it.isNotBlank() }
+        .joinToString(" ") { w -> w.replaceFirstChar { it.uppercaseChar() } }
+
+    /** Matndagi mavjud mijoz ismini qidiradi (qo'shimchalar bilan ham: "Alisherga" -> "Alisher"). */
+    internal fun findKnownName(tokens: List<String>, knownNames: List<String>): String? {
+        val keys = tokens.map { looseKey(it) }
+        return knownNames
+            .sortedByDescending { looseKey(it).split(" ").size * 100 + it.length }
+            .firstOrNull { name ->
+                val words = looseKey(name).split(" ").filter { it.isNotBlank() }
+                if (words.isEmpty()) return@firstOrNull false
+                (0..keys.size - words.size).any { start ->
+                    words.indices.all { j ->
+                        val t = keys[start + j]
+                        val w = words[j]
+                        t == w || (t.startsWith(w) && t.length - w.length <= 4 && w.length >= 3)
+                    }
+                }
+            }
+    }
+
+    internal fun extractName(tokens: List<String>, excluded: Set<Int>): String? {
+        val run = mutableListOf<String>()
+        for ((idx, t) in tokens.withIndex()) {
+            val ok = idx !in excluded && !isNum(t) && !isStopOrVerb(t) && t.any { it.isLetter() }
+            if (ok) {
+                run += t
+                if (run.size == 3) break
+            } else if (run.isNotEmpty()) break
+        }
+        if (run.isEmpty()) return null
+        run[run.size - 1] = stripCase(run.last())
+        return titleCase(run.joinToString(" "))
+    }
+
+    // ================= Asosiy =================
+
+    fun parse(text: String, knownNames: List<String> = emptyList(), today: LocalDate = LocalDate.now()): VoiceCommand {
+        val tokens = normalize(text).split(" ").filter { it.isNotBlank() }
+        val dates = parseDates(tokens, today)
+        val amountSpan = numberSpans(tokens).firstOrNull { s ->
+            !isNonMoneyUnit(tokens.getOrNull(s.end)) && (s.start until s.end).none { it in dates.usedTokens }
+        }
+        val intent = detectIntent(tokens, amountSpan != null)
+
+        val excluded = buildSet {
+            amountSpan?.let { addAll(it.start until it.end) }
+            addAll(dates.usedTokens)
+        }
+        val needsName = intent in setOf(
+            VoiceIntent.DEBT_GIVEN, VoiceIntent.DEBT_TAKEN, VoiceIntent.PAYMENT_RECEIVED,
+            VoiceIntent.PAYMENT_MADE, VoiceIntent.QUERY_BALANCE,
+        )
+        val name = if (needsName) findKnownName(tokens, knownNames) ?: extractName(tokens, excluded) else null
+
+        val count = if (intent == VoiceIntent.TOP_DEBTORS) numberSpans(tokens).firstOrNull()?.value?.toInt()?.coerceIn(1, 100) else null
+        val debtIntent = intent == VoiceIntent.DEBT_GIVEN || intent == VoiceIntent.DEBT_TAKEN
+
+        return VoiceCommand(
+            intent = intent,
+            name = name,
+            amount = if (intent == VoiceIntent.TOP_DEBTORS || intent == VoiceIntent.DUE_LIST) null else amountSpan?.value,
+            date = dates.date,
+            dueDate = if (debtIntent) dates.due else null,
+            count = count,
+            dayOffset = if (intent == VoiceIntent.DUE_LIST) (dates.dayOffset ?: 0) else null,
+            rawText = text.trim(),
+        )
+    }
+
+    /** Bir nechta tanib olish variantidan eng to'liqini tanlaydi. */
+    fun parseBest(candidates: List<String>, knownNames: List<String> = emptyList(), today: LocalDate = LocalDate.now()): VoiceCommand? {
+        if (candidates.isEmpty()) return null
+        val known = knownNames.map { looseKey(it) }.toSet()
+        return candidates.map { parse(it, knownNames, today) }.maxByOrNull { c ->
+            (if (c.intent != VoiceIntent.UNKNOWN) 3 else 0) +
+                (if (c.name != null) 2 else 0) + (if (c.amount != null) 2 else 0) +
+                (if (c.name != null && looseKey(c.name) in known) 3 else 0)
+        }
+    }
+
+    /** Aytilgan ismga mos mijozlar (bir xil ismlilar bo'lsa – bir nechta). */
+    fun <T> matchCustomers(spoken: String, items: List<T>, nameOf: (T) -> String): List<T> {
+        val k = looseKey(spoken)
+        if (k.isBlank()) return emptyList()
+        val exact = items.filter { looseKey(nameOf(it)) == k }
+        val partial = items.filter {
+            val n = looseKey(nameOf(it))
+            n != k && (n.startsWith("$k ") || n.split(" ").contains(k) || k.split(" ").all { w -> n.split(" ").contains(w) })
+        }
+        return exact + partial
+    }
+}

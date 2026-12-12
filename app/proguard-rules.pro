@@ -1,1 +1,4 @@
-# Room entity va DAO lar o'zi saqlanadi. Qo'shimcha qoidalar kerak emas.
+# SQLCipher
+-keep class net.zetetic.database.** { *; }
+-keep class net.zetetic.database.sqlcipher.** { *; }
+-dontwarn net.zetetic.**

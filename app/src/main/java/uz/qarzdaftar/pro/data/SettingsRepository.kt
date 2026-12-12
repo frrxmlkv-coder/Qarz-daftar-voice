@@ -1,0 +1,137 @@
+package uz.qarzdaftar.pro.data
+
+import android.content.Context
+import android.util.Base64
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class ThemeMode(val label: String) { SYSTEM("Tizim bo'yicha"), LIGHT("Yorug'"), DARK("Qorong'i") }
+
+data class AppSettings(
+    val onboarded: Boolean = false,
+    val shopName: String = "",
+    val ownerName: String = "",
+    val pinEnabled: Boolean = false,
+    val biometricEnabled: Boolean = false,
+    val autoLockMinutes: Int = 1,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val voiceReply: Boolean = true,
+    val voiceLanguage: String = "uz-UZ",
+    val remindersEnabled: Boolean = true,
+    val lastBackupAt: Long = 0,
+    val dashboardHidden: Set<String> = emptySet(),
+)
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+@Singleton
+class SettingsRepository @Inject constructor(@ApplicationContext context: Context) {
+    private val ds = context.dataStore
+
+    private object K {
+        val onboarded = booleanPreferencesKey("onboarded")
+        val shop = stringPreferencesKey("shop")
+        val owner = stringPreferencesKey("owner")
+        val pinHash = stringPreferencesKey("pin_hash")
+        val pinSalt = stringPreferencesKey("pin_salt")
+        val bio = booleanPreferencesKey("biometric")
+        val autoLock = intPreferencesKey("auto_lock")
+        val theme = stringPreferencesKey("theme")
+        val voiceReply = booleanPreferencesKey("voice_reply")
+        val voiceLang = stringPreferencesKey("voice_lang")
+        val reminders = booleanPreferencesKey("reminders")
+        val lastBackup = longPreferencesKey("last_backup")
+        val pinFails = intPreferencesKey("pin_fails")
+        val lockUntil = longPreferencesKey("lock_until")
+        val dashHidden = androidx.datastore.preferences.core.stringSetPreferencesKey("dash_hidden")
+    }
+
+    val settings: Flow<AppSettings> = ds.data.map { p ->
+        AppSettings(
+            onboarded = p[K.onboarded] ?: false,
+            shopName = p[K.shop] ?: "",
+            ownerName = p[K.owner] ?: "",
+            pinEnabled = p[K.pinHash] != null,
+            biometricEnabled = p[K.bio] ?: false,
+            autoLockMinutes = p[K.autoLock] ?: 1,
+            theme = runCatching { ThemeMode.valueOf(p[K.theme] ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
+            voiceReply = p[K.voiceReply] ?: true,
+            voiceLanguage = p[K.voiceLang] ?: "uz-UZ",
+            remindersEnabled = p[K.reminders] ?: true,
+            lastBackupAt = p[K.lastBackup] ?: 0,
+            dashboardHidden = p[K.dashHidden] ?: emptySet(),
+        )
+    }
+
+    suspend fun current(): AppSettings = settings.first()
+
+    suspend fun completeOnboarding(shop: String, owner: String) = ds.edit {
+        it[K.shop] = shop.trim(); it[K.owner] = owner.trim(); it[K.onboarded] = true
+    }
+    suspend fun setProfile(shop: String, owner: String) = ds.edit { it[K.shop] = shop.trim(); it[K.owner] = owner.trim() }
+    suspend fun setTheme(t: ThemeMode) = ds.edit { it[K.theme] = t.name }
+    suspend fun setVoiceReply(v: Boolean) = ds.edit { it[K.voiceReply] = v }
+    suspend fun setVoiceLanguage(v: String) = ds.edit { it[K.voiceLang] = v }
+    suspend fun setReminders(v: Boolean) = ds.edit { it[K.reminders] = v }
+    suspend fun setBiometric(v: Boolean) = ds.edit { it[K.bio] = v }
+    suspend fun setAutoLock(min: Int) = ds.edit { it[K.autoLock] = min }
+    suspend fun setDashboardHidden(v: Set<String>) = ds.edit { it[K.dashHidden] = v }
+    suspend fun setLastBackup(t: Long) = ds.edit { it[K.lastBackup] = t }
+
+    // ---------- PIN ----------
+    suspend fun setPin(pin: String) {
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        ds.edit {
+            it[K.pinSalt] = b64(salt)
+            it[K.pinHash] = b64(hash(pin, salt))
+            it[K.pinFails] = 0
+        }
+    }
+
+    suspend fun removePin() = ds.edit {
+        it.remove(K.pinHash); it.remove(K.pinSalt); it[K.bio] = false
+    }
+
+    /** Juda ko'p noto'g'ri urinishdan keyin vaqtincha bloklanadi. */
+    suspend fun lockedUntil(): Long = ds.data.first()[K.lockUntil] ?: 0L
+
+    suspend fun verifyPin(pin: String): Boolean {
+        val p = ds.data.first()
+        val salt = p[K.pinSalt]?.let { unb64(it) } ?: return true
+        val expected = p[K.pinHash]?.let { unb64(it) } ?: return true
+        val ok = MessageDigest.isEqual(hash(pin, salt), expected)
+        ds.edit {
+            if (ok) { it[K.pinFails] = 0; it[K.lockUntil] = 0L }
+            else {
+                val fails = (it[K.pinFails] ?: 0) + 1
+                it[K.pinFails] = fails
+                if (fails >= 5) it[K.lockUntil] = System.currentTimeMillis() + 30_000L * (fails - 4)
+            }
+        }
+        return ok
+    }
+
+    private fun hash(pin: String, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(pin.toCharArray(), salt, 20_000, 256)
+        return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+    }
+
+    private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.NO_WRAP)
+    private fun unb64(s: String) = Base64.decode(s, Base64.NO_WRAP)
+}

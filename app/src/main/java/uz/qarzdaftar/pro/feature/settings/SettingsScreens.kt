@@ -1,0 +1,248 @@
+package uz.qarzdaftar.pro.feature.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ListAlt
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavHostController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import uz.qarzdaftar.pro.BuildConfig
+import uz.qarzdaftar.pro.core.Dates
+import uz.qarzdaftar.pro.data.AppSettings
+import uz.qarzdaftar.pro.data.AuditLogger
+import uz.qarzdaftar.pro.data.SettingsRepository
+import uz.qarzdaftar.pro.data.ThemeMode
+import uz.qarzdaftar.pro.design.ScreenBox
+import uz.qarzdaftar.pro.design.ScreenScaffold
+import uz.qarzdaftar.pro.design.SectionTitle
+import uz.qarzdaftar.pro.feature.security.ToggleRow
+import uz.qarzdaftar.pro.navigation.LocalSnackbar
+import uz.qarzdaftar.pro.navigation.Routes
+import javax.inject.Inject
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(private val repo: SettingsRepository, audit: AuditLogger) : ViewModel() {
+    val settings = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+    val auditLog = audit.recent().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    fun setTheme(t: ThemeMode) = viewModelScope.launch { repo.setTheme(t) }
+    fun setVoiceReply(v: Boolean) = viewModelScope.launch { repo.setVoiceReply(v) }
+    fun setVoiceLanguage(v: String) = viewModelScope.launch { repo.setVoiceLanguage(v) }
+    fun setReminders(v: Boolean) = viewModelScope.launch { repo.setReminders(v) }
+    fun setProfile(shop: String, owner: String) = viewModelScope.launch { repo.setProfile(shop, owner) }
+}
+
+@Composable
+fun MoreScreen(nav: NavHostController) {
+    val items = listOf(
+        Triple(Icons.Default.Mic, "Ovozli yordamchi", Routes.VOICE),
+        Triple(Icons.Default.Sms, "SMS shablonlari", Routes.SMS_TEMPLATES),
+        Triple(Icons.AutoMirrored.Filled.ListAlt, "SMS tarixi", Routes.SMS_LOGS),
+        Triple(Icons.Default.Archive, "Arxiv va o'chirilgan mijozlar", Routes.ARCHIVE),
+        Triple(Icons.Default.Backup, "Zaxira nusxasi va tiklash", Routes.BACKUP),
+        Triple(Icons.Default.Security, "Xavfsizlik (PIN, barmoq izi)", Routes.SECURITY),
+        Triple(Icons.Default.History, "Audit jurnali", Routes.AUDIT),
+        Triple(Icons.Default.Settings, "Sozlamalar (dizayn, til, ovoz)", Routes.SETTINGS),
+        Triple(Icons.Default.Info, "Ilova haqida", Routes.ABOUT),
+    )
+    ScreenScaffold("Ko'proq") { padding ->
+        ScreenBox {
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 96.dp)) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        items.forEachIndexed { i, (icon, label, route) ->
+                            MenuRow(icon, label) { nav.navigate(route) }
+                            if (i < items.lastIndex) HorizontalDivider()
+                        }
+                    }
+                }
+                item {
+                    Text(
+                        "Savdo, ombor, kassa, xarajatlar va hisobotlar keyingi bosqichlarda qo'shiladi.",
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(14.dp))
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    val vm: SettingsViewModel = hiltViewModel()
+    val s by vm.settings.collectAsStateWithLifecycle()
+    val snackbar = LocalSnackbar.current
+    var shop by remember(s.shopName) { mutableStateOf(s.shopName) }
+    var owner by remember(s.ownerName) { mutableStateOf(s.ownerName) }
+    var savedTick by remember { mutableStateOf(0) }
+    LaunchedEffect(savedTick) { if (savedTick > 0) snackbar.showSnackbar("Saqlandi") }
+
+    ScreenScaffold("Sozlamalar", onBack = onBack) { padding ->
+        ScreenBox {
+            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle("Profil")
+                OutlinedTextField(shop, { shop = it }, label = { Text("Do'kon nomi") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(owner, { owner = it }, label = { Text("Ism") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(onClick = { vm.setProfile(shop, owner); savedTick++ }) { Text("Saqlash") }
+
+                SectionTitle("Dizayn")
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(8.dp)) {
+                        ThemeMode.entries.forEach { t ->
+                            Row(Modifier.fillMaxWidth().clickable { vm.setTheme(t) }, verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(s.theme == t, { vm.setTheme(t) }); Text(t.label)
+                            }
+                        }
+                    }
+                }
+
+                SectionTitle("Ovoz")
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text("Nutqni tanish tili", style = MaterialTheme.typography.titleMedium)
+                        listOf("uz-UZ" to "O'zbek tili", "ru-RU" to "Русский язык").forEach { (code, label) ->
+                            Row(Modifier.fillMaxWidth().clickable { vm.setVoiceLanguage(code) }, verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(s.voiceLanguage == code, { vm.setVoiceLanguage(code) }); Text(label)
+                            }
+                        }
+                        HorizontalDivider()
+                        ToggleRow("Ovozli javob", "Natijani ovoz bilan aytish (telefonda o'zbek yoki rus ovozi bo'lsa)", s.voiceReply) { vm.setVoiceReply(it) }
+                        Text(
+                            "Internetsiz ishlash uchun: Telefon sozlamalari → Google → Ovoz → Oflayn nutqni tanish → kerakli tilni yuklab oling. " +
+                                "Agar o'zbek tili uchun oflayn paket bo'lmasa, ovozni tanish uchun internet kerak bo'ladi. Qolgan barcha funksiyalar internetsiz ishlaydi.",
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+                }
+
+                SectionTitle("Eslatmalar")
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        ToggleRow("Kunlik eslatma (09:00)", "Muddati yaqin va o'tgan qarzlar haqida bildirishnoma", s.remindersEnabled) { vm.setReminders(it) }
+                    }
+                }
+                Spacer(Modifier.height(40.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun AuditScreen(onBack: () -> Unit) {
+    val vm: SettingsViewModel = hiltViewModel()
+    val log by vm.auditLog.collectAsStateWithLifecycle()
+    ScreenScaffold("Audit jurnali", onBack = onBack) { padding ->
+        ScreenBox {
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp)) {
+                item {
+                    Text("Barcha yaratish, o'zgartirish, bekor qilish va tiklash amallari. Jurnal tahrirlanmaydi.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+                }
+                if (log.isEmpty()) item { Text("Hozircha yozuv yo'q") }
+                items(log, key = { it.id }) { a ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(a.details)
+                        Text("${Dates.formatDayTime(a.createdAt)} · ${entityLabel(a.entityType)} #${a.entityId} · ${a.action}",
+                            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+}
+
+private fun entityLabel(t: String) = when (t) {
+    AuditLogger.CUSTOMER -> "Mijoz"
+    AuditLogger.DEBT -> "Qarz"
+    AuditLogger.PAYMENT -> "To'lov"
+    AuditLogger.SMS -> "SMS"
+    else -> "Sozlama"
+}
+
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    ScreenScaffold("Ilova haqida", onBack = onBack) { padding ->
+        ScreenBox {
+            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Ovozli Qarz Daftar Pro", style = MaterialTheme.typography.headlineSmall)
+                Text("Versiya ${BuildConfig.VERSION_NAME}")
+                SectionTitle("1-bosqichda tayyor")
+                Text(
+                    "• Mijozlar bazasi: guruhlar, arxiv, o'chirish/tiklash, qidiruv (ism va telefon)\n" +
+                        "• Qarzlar: men berdim / men oldim, muddat, qisman to'lov, foizli (kunlik/oylik oddiy foiz), 7 ta holat\n" +
+                        "• Ovozli boshqaruv: o'zbekcha (lotin/kirill) va ruscha, tasdiqlash oynasi, bir xil ismlilarni tanlash, takrorlanishdan himoya\n" +
+                        "• SMS eslatmalar: 5 ta tahrirlanadigan shablon, tarix, 24 soatlik takror ogohlantirish\n" +
+                        "• Kalendar va kunlik bildirishnomalar\n" +
+                        "• Shifrlangan baza, PIN, barmoq izi, avtomatik qulflash, audit jurnali\n" +
+                        "• Parolli shifrlangan zaxira va tiklash\n" +
+                        "• Telefon va planshet uchun moslashuvchan dizayn, yorug'/qorong'i rejim"
+                )
+                SectionTitle("Keyingi bosqichlar")
+                Text(
+                    "• Savdo (POS), chek, PDF\n• Mahsulotlar, ombor, shtrix-kod/QR skaner\n• Kassalar va o'tkazmalar\n" +
+                        "• Daromad/xarajat, budjet\n• Hisobotlar, PDF/Excel eksport\n• Xodimlar, rollar, bir nechta do'kon\n" +
+                        "• To'lov jadvali (bo'lib to'lash), mijoz rasmlari va hujjatlari\n• Interfeysni rus tiliga tarjima"
+                )
+            }
+        }
+    }
+}

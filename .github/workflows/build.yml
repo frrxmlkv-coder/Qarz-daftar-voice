@@ -15,16 +15,21 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: APK yig'ish
+      - name: APK yig'ish (debug + release)
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug assembleRelease --stacktrace
-      - name: Ovoz tahlilchisi testlari
-        run: ./gradlew testDebugUnitTest
-        continue-on-error: true
       - uses: actions/upload-artifact@v4
         with:
-          name: QarzDaftar-APK
+          name: QarzDaftarPro-APK
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
+      - name: Unit testlar
+        run: ./gradlew testDebugUnitTest
+      - name: Test hisobotlari
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-hisobotlari
+          path: app/build/reports/tests/
