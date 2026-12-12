@@ -14,43 +14,76 @@ import javax.inject.Singleton
 /** Telefondagi TTS ovozi (tanlash ro'yxati uchun). */
 data class VoiceOption(val name: String, val label: String, val offline: Boolean)
 
+data class SpeakerStatus(
+    val ready: Boolean = false,
+    /** Javob haqiqiy o'zbek ovozida aytiladimi. */
+    val uzbek: Boolean = false,
+    val engine: String = "",
+    val rhvoiceInstalled: Boolean = false,
+)
+
 /**
- * Ovozli javob. Foydalanuvchi telefondagi o'zbek/rus ovozlaridan birini tanlaydi,
- * tezlik va ohangni sozlaydi. Tanlangan ovoz bo'lmasa – o'zbek, keyin rus ovozi.
+ * Ovozli javob.
+ * Google ovozida o'zbek tili yo'q, shuning uchun telefonda RHVoice (bepul, o'zbek ovozi bor) o'rnatilgan bo'lsa –
+ * aynan u ishlatiladi. Bo'lmasa: boshqa o'zbek ovozi, u ham bo'lmasa rus ovozi.
  */
 @Singleton
-class Speaker @Inject constructor(@ApplicationContext context: Context) : TextToSpeech.OnInitListener {
-    @Volatile private var ready = false
-    private var tts: TextToSpeech? = null
+class Speaker @Inject constructor(@ApplicationContext private val context: Context) {
+    @Volatile private var tts: TextToSpeech? = null
     private val _voices = MutableStateFlow<List<VoiceOption>>(emptyList())
     val voices: StateFlow<List<VoiceOption>> = _voices.asStateFlow()
+    private val _status = MutableStateFlow(SpeakerStatus())
+    val status: StateFlow<SpeakerStatus> = _status.asStateFlow()
 
-    init { tts = TextToSpeech(context, this) }
+    init { reinit() }
 
-    override fun onInit(status: Int) {
-        val t = tts ?: return
-        if (status != TextToSpeech.SUCCESS) return
-        for (loc in listOf(Locale("uz", "UZ"), Locale("uz"), Locale("ru", "RU"))) {
-            val r = runCatching { t.setLanguage(loc) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
-            if (r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED) { ready = true; break }
-        }
-        _voices.value = runCatching { t.voices.orEmpty() }.getOrDefault(emptySet())
-            .filter { it.locale.language in setOf("uz", "ru") && !it.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
-            .sortedWith(compareBy<Voice> { if (it.locale.language == "uz") 0 else 1 }.thenBy { it.isNetworkConnectionRequired }.thenBy { it.name })
-            .mapIndexed { i, v -> VoiceOption(v.name, label(v, i), !v.isNetworkConnectionRequired) }
+    fun isRhVoiceInstalled(): Boolean = runCatching { context.packageManager.getPackageInfo(RHVOICE, 0); true }.getOrDefault(false)
+
+    /** Ovoz dvigatelini qayta ishga tushirish (masalan, RHVoice o'rnatilgandan keyin). */
+    fun reinit() {
+        runCatching { tts?.shutdown() }
+        tts = null
+        val rh = isRhVoiceInstalled()
+        _status.value = SpeakerStatus(rhvoiceInstalled = rh)
+        if (rh) start(RHVOICE) { ok -> if (!ok) start(null) {} } else start(null) {}
     }
+
+    private fun start(engine: String?, onDone: (Boolean) -> Unit) {
+        var created: TextToSpeech? = null
+        val listener = TextToSpeech.OnInitListener { status ->
+            val t = created
+            if (status != TextToSpeech.SUCCESS || t == null) { onDone(false); return@OnInitListener }
+            val uzOk = listOf(Locale("uz", "UZ"), Locale("uz")).any { ok(runCatching { t.setLanguage(it) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)) }
+            if (engine != null && !uzOk) {
+                // RHVoice o'rnatilgan, lekin o'zbek ovozi yuklanmagan
+                runCatching { t.shutdown() }
+                onDone(false)
+                return@OnInitListener
+            }
+            val any = uzOk || ok(runCatching { t.setLanguage(Locale("ru", "RU")) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED))
+            tts = t
+            _status.value = _status.value.copy(ready = any, uzbek = uzOk, engine = runCatching { t.defaultEngine }.getOrDefault("") .let { engine ?: it })
+            _voices.value = runCatching { t.voices.orEmpty() }.getOrDefault(emptySet())
+                .filter { it.locale.language in setOf("uz", "ru") && !it.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
+                .sortedWith(compareBy<Voice> { if (it.locale.language == "uz") 0 else 1 }.thenBy { it.isNetworkConnectionRequired }.thenBy { it.name })
+                .mapIndexed { i, v -> VoiceOption(v.name, label(v, i), !v.isNetworkConnectionRequired) }
+            onDone(true)
+        }
+        created = if (engine != null) TextToSpeech(context, listener, engine) else TextToSpeech(context, listener)
+    }
+
+    private fun ok(r: Int) = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
 
     private fun label(v: Voice, i: Int): String {
         val lang = if (v.locale.language == "uz") "O'zbek" else "Rus"
-        // Google nomlarida jins belgisi: ...-x-xxf- (female) / ...-x-xxm- (male) / "female"/"male"
         val n = v.name.lowercase()
         val gender = when {
-            n.contains("female") || Regex("-x-[a-z]{2}f-").containsMatchIn(n) || Regex("#female").containsMatchIn(n) -> "ayol"
+            n.contains("female") || Regex("-x-[a-z]{2}f-").containsMatchIn(n) -> "ayol"
             n.contains("male") || Regex("-x-[a-z]{2}m-").containsMatchIn(n) -> "erkak"
-            else -> "ovoz"
+            else -> v.name.substringAfterLast('-').replaceFirstChar { it.uppercaseChar() }.take(16)
         }
         val mode = if (v.isNetworkConnectionRequired) "internet" else "oflayn"
-        return "$lang $gender ${i + 1} ($mode)"
+        return "$lang · $gender ${i + 1} ($mode)"
     }
 
     /**
@@ -59,12 +92,16 @@ class Speaker @Inject constructor(@ApplicationContext context: Context) : TextTo
      */
     fun say(text: String, voiceName: String = "", rate: Int = 100, pitch: Int = 100) {
         val t = tts ?: return
-        if (!ready) return
+        if (!_status.value.ready) return
         runCatching {
             if (voiceName.isNotBlank()) t.voices?.firstOrNull { it.name == voiceName }?.let { t.voice = it }
             t.setSpeechRate(rate.coerceIn(50, 200) / 100f)
             t.setPitch(pitch.coerceIn(50, 200) / 100f)
             t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "qd-${System.nanoTime()}")
         }
+    }
+
+    companion object {
+        const val RHVOICE = "com.github.olga_yakovleva.rhvoice.android"
     }
 }

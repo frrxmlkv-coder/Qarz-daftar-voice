@@ -36,6 +36,9 @@ Do'kon egalari va tadbirkorlar uchun Android moliyaviy daftar. Kotlin, Jetpack C
 
 Pastki menyu: Bosh sahifa · Qarzdorlar · Kalkulyator · Kurs · Ko'proq (Qarzlar va Muddatlar — Ko'proq ichida va bosh sahifada).
 
+- O'zbekcha ovozli javob: telefonda bepul RHVoice (o'zbek ovozi bilan) o'rnatilgan bo'lsa, ilova avtomatik uni ishlatadi. Sozlamalar → Ovoz → «O'zbek ovozini o'rnatish»
+- SMS xizmati: SIM-karta yoki Eskiz.uz SMS shlyuzi (login/parol Keystore bilan shifrlab saqlanadi, sinov SMS va balans tekshiruvi)
+
 Ilova faqat qarz daftari sifatida ishlaydi (savdo/ombor bo'limlari yo'q).
 
 ## Cheklovlar va tashqi sozlash talab qiladiganlar

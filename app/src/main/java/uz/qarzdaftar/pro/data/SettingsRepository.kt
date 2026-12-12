@@ -43,6 +43,9 @@ data class AppSettings(
     val ttsPitch: Int = 105,
     val smsAutoSend: Boolean = false,
     val smsDailyReminders: Boolean = false,
+    /** SIM – telefon SIM-kartasi; ESKIZ – Eskiz.uz SMS xizmati. */
+    val smsProvider: String = "SIM",
+    val eskizFrom: String = "4546",
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -71,6 +74,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
         val ttsVoice = stringPreferencesKey("tts_voice")
         val smsAuto = booleanPreferencesKey("sms_auto")
         val smsDaily = booleanPreferencesKey("sms_daily")
+        val smsProvider = stringPreferencesKey("sms_provider")
+        val eskizFrom = stringPreferencesKey("eskiz_from")
         val ttsRate = intPreferencesKey("tts_rate")
         val ttsPitch = intPreferencesKey("tts_pitch")
         val dashHidden = androidx.datastore.preferences.core.stringSetPreferencesKey("dash_hidden")
@@ -97,6 +102,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
             ttsPitch = p[K.ttsPitch] ?: 105,
             smsAutoSend = p[K.smsAuto] ?: false,
             smsDailyReminders = p[K.smsDaily] ?: false,
+            smsProvider = p[K.smsProvider] ?: "SIM",
+            eskizFrom = p[K.eskizFrom] ?: "4546",
         )
     }
 
@@ -113,6 +120,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
     suspend fun setBiometric(v: Boolean) = ds.edit { it[K.bio] = v }
     suspend fun setAutoLock(min: Int) = ds.edit { it[K.autoLock] = min }
     suspend fun setSmsAuto(v: Boolean) = ds.edit { it[K.smsAuto] = v; if (!v) it[K.smsDaily] = false }
+    suspend fun setSmsProvider(v: String) = ds.edit { it[K.smsProvider] = v }
+    suspend fun setEskizFrom(v: String) = ds.edit { it[K.eskizFrom] = v.trim().ifBlank { "4546" } }
     suspend fun setSmsDaily(v: Boolean) = ds.edit { it[K.smsDaily] = v }
     suspend fun setTts(voice: String, rate: Int, pitch: Int) = ds.edit { it[K.ttsVoice] = voice; it[K.ttsRate] = rate; it[K.ttsPitch] = pitch }
     suspend fun setVoiceSystemDialog(v: Boolean) = ds.edit { it[K.voiceSystem] = v }

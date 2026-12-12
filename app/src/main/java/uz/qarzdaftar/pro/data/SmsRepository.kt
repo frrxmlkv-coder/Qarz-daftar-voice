@@ -30,7 +30,7 @@ class SmsRepository @Inject constructor(
     private val settings: SettingsRepository,
 ) {
     /** Avtomatik yuborish yoqilgan va ruxsat berilganmi. */
-    suspend fun canAutoSend(): Boolean = settings.current().smsAutoSend && sender.hasPermission()
+    suspend fun canAutoSend(): Boolean = settings.current().smsAutoSend && sender.ready()
 
     /** To'g'ridan-to'g'ri yuborish va tarixga yozish. */
     suspend fun sendDirect(d: SmsDraft, body: String): Result<Int> =

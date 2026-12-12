@@ -79,6 +79,7 @@ class RatesRepository @Inject constructor(@ApplicationContext context: Context) 
             } finally {
                 conn.disconnect()
             }
+            Unit
         }
     }
 

@@ -46,7 +46,7 @@ fun SmsDraftDialog(draft: SmsDraft, onSent: (String) -> Unit, onDismiss: () -> U
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Kimga: ${draft.phone}")
-                if (draft.autoSend) Text("To'g'ridan-to'g'ri yuboriladi (SIM-kartangizdan)", fontSize = 12.sp, color = AppColors.finance.info)
+                if (draft.autoSend) Text("To'g'ridan-to'g'ri yuboriladi", fontSize = 12.sp, color = AppColors.finance.info)
                 OutlinedTextField(body, { body = it }, modifier = Modifier.fillMaxWidth(), minLines = 4)
                 Text("${body.length} belgi · taxminan $segments ta SMS (kirill/apostrof bilan 70 belgidan)", fontSize = 12.sp)
                 if (draft.alreadySentRecently) {

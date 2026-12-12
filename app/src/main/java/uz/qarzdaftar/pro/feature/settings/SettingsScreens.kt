@@ -76,8 +76,29 @@ class SettingsViewModel @Inject constructor(
     private val repo: SettingsRepository,
     audit: AuditLogger,
     private val speaker: uz.qarzdaftar.pro.voice.Speaker,
+    private val eskiz: uz.qarzdaftar.pro.data.EskizClient,
+    private val sender: uz.qarzdaftar.pro.data.SmsSender,
 ) : ViewModel() {
+    val eskizEmail = kotlinx.coroutines.flow.MutableStateFlow(eskiz.email())
+    val eskizConfigured = kotlinx.coroutines.flow.MutableStateFlow(eskiz.isConfigured())
+    val eskizMessage = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    fun setSmsProvider(v: String) = viewModelScope.launch { repo.setSmsProvider(v) }
+    fun saveEskiz(email: String, password: String, from: String) = viewModelScope.launch {
+        eskiz.saveCredentials(email, password)
+        repo.setEskizFrom(from)
+        eskizEmail.value = eskiz.email(); eskizConfigured.value = eskiz.isConfigured()
+        eskizMessage.value = "Tekshirilmoqda…"
+        eskizMessage.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { eskiz.balance() }
+            .fold({ "✓ Ulandi. Balans: $it" }, { "✗ ${it.message}" })
+    }
+    fun removeEskiz() { eskiz.clear(); eskizConfigured.value = false; eskizEmail.value = ""; eskizMessage.value = null; setSmsProvider("SIM") }
+    fun testSms(phone: String) = viewModelScope.launch {
+        eskizMessage.value = "Yuborilmoqda…"
+        eskizMessage.value = sender.send(phone, "Qarz Daftar Pro: sinov SMS").fold({ "✓ Sinov SMS yuborildi" }, { "✗ ${it.message}" })
+    }
     val voices = speaker.voices
+    val speakerStatus = speaker.status
+    fun recheckVoice() = speaker.reinit()
     fun setTts(voice: String, rate: Int, pitch: Int) = viewModelScope.launch { repo.setTts(voice, rate, pitch) }
     fun testVoice(voice: String, rate: Int, pitch: Int) =
         speaker.say("Assalomu alaykum! Alisherga ellik ming so'm qarz yozildi. Jami qarzi ikki yuz ming so'm.", voice, rate, pitch)
@@ -275,7 +296,31 @@ private fun VoicePicker(vm: SettingsViewModel, s: AppSettings) {
     var rate by remember(s.ttsRate) { mutableStateOf(s.ttsRate.toFloat()) }
     var pitch by remember(s.ttsPitch) { mutableStateOf(s.ttsPitch.toFloat()) }
     val current = voices.firstOrNull { it.name == s.ttsVoice }
+    val status by vm.speakerStatus.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.padding(vertical = 8.dp)) {
+        Text(
+            when {
+                status.uzbek -> "✓ Javob o'zbek tilida aytiladi" + if (status.engine.contains("rhvoice")) " (RHVoice)" else ""
+                status.rhvoiceInstalled -> "RHVoice o'rnatilgan, lekin o'zbek ovozi yuklanmagan. RHVoice'ni ochib, «O'zbek» tilidagi ovozni yuklab oling."
+                else -> "Telefoningizda o'zbek ovozi yo'q — javob ruscha talaffuzda aytiladi. Bepul RHVoice o'rnating."
+            },
+            color = if (status.uzbek) AppColorsBridge.positive() else MaterialTheme.colorScheme.error, fontSize = 13.sp,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+            if (!status.uzbek) androidx.compose.material3.Button(onClick = {
+                val id = uz.qarzdaftar.pro.voice.Speaker.RHVOICE
+                val intent = if (status.rhvoiceInstalled) context.packageManager.getLaunchIntentForPackage(id)
+                else android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$id"))
+                runCatching { context.startActivity(intent!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://f-droid.org/packages/$id/")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }
+            }) { Text(if (status.rhvoiceInstalled) "RHVoice'ni ochish" else "O'zbek ovozini o'rnatish") }
+            androidx.compose.material3.OutlinedButton(onClick = { vm.recheckVoice() }) { Text("Qayta tekshirish") }
+        }
         Text("Javob ovozi", style = MaterialTheme.typography.titleMedium)
         androidx.compose.foundation.layout.Box {
             androidx.compose.material3.OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
@@ -319,15 +364,59 @@ private fun SmsSettings(vm: SettingsViewModel, s: AppSettings) {
         if (granted) vm.setSmsAuto(true)
         else scope.launch { snackbar.showSnackbar("Ruxsat berilmadi — SMS ilovasi orqali yuborish rejimi qoladi") }
     }
+    val eskizConfigured by vm.eskizConfigured.collectAsStateWithLifecycle()
+    val eskizEmail by vm.eskizEmail.collectAsStateWithLifecycle()
+    val eskizMsg by vm.eskizMessage.collectAsStateWithLifecycle()
+    var email by remember(eskizEmail) { mutableStateOf(eskizEmail) }
+    var password by remember { mutableStateOf("") }
+    var from by remember(s.eskizFrom) { mutableStateOf(s.eskizFrom) }
+    var testPhone by remember { mutableStateOf("") }
+    val eskizMode = s.smsProvider == "ESKIZ"
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text("Yuborish usuli", style = MaterialTheme.typography.titleMedium)
+            listOf("SIM" to "Telefon SIM-kartasidan", "ESKIZ" to "Eskiz.uz SMS xizmati (internet orqali)").forEach { (code, label) ->
+                Row(Modifier.fillMaxWidth().clickable { vm.setSmsProvider(code) }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(s.smsProvider == code, { vm.setSmsProvider(code) }); Text(label)
+                }
+            }
+            if (eskizMode) {
+                Text(
+                    "eskiz.uz saytida ro'yxatdan o'ting va balansni to'ldiring. Login – email, parol – kabinetdagi API kalit (secret key). " +
+                        "Eskiz har bir SMS shablonini moderatsiyadan o'tkazadi: «SMS shablonlari»dagi matnlarni Eskiz kabinetida tasdiqlating.",
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(email, { email = it }, label = { Text("Eskiz email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(password, { password = it }, label = { Text(if (eskizConfigured) "Parol (o'zgartirish uchun)" else "Parol / API kalit") },
+                    singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(from, { from = it }, label = { Text("Jo'natuvchi nomi (nickname)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                    androidx.compose.material3.Button(
+                        enabled = email.isNotBlank() && (password.isNotBlank() || eskizConfigured),
+                        onClick = { vm.saveEskiz(email, password, from); password = "" },
+                    ) { Text("Saqlash va tekshirish") }
+                    if (eskizConfigured) androidx.compose.material3.TextButton(onClick = { vm.removeEskiz() }) { Text("Uzish") }
+                }
+                if (eskizConfigured) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(testPhone, { testPhone = it }, label = { Text("Sinov uchun raqam") }, singleLine = true, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.TextButton(enabled = testPhone.length >= 9, onClick = { vm.testSms(testPhone) }) { Text("Sinash") }
+                    }
+                }
+                eskizMsg?.let { Text(it, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
+            }
+            HorizontalDivider()
             ToggleRow(
                 "Avtomatik yuborish",
-                if (!hasTelephony) "Bu qurilmada SIM-karta/telefon moduli yo'q"
-                else "SMS ilovasini ochmasdan, bir tugma bilan yuboriladi (SIM-kartangizdan, operator narxida)",
-                s.smsAutoSend, enabled = hasTelephony,
+                when {
+                    eskizMode -> if (eskizConfigured) "SMS ilovasini ochmasdan, Eskiz orqali bir tugma bilan yuboriladi" else "Avval Eskiz login va parolini kiriting"
+                    !hasTelephony -> "Bu qurilmada SIM-karta/telefon moduli yo'q"
+                    else -> "SMS ilovasini ochmasdan, bir tugma bilan yuboriladi (SIM-kartangizdan, operator narxida)"
+                },
+                s.smsAutoSend, enabled = if (eskizMode) eskizConfigured else hasTelephony,
             ) { on ->
                 if (!on) vm.setSmsAuto(false)
+                else if (eskizMode) vm.setSmsAuto(true)
                 else if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.SEND_SMS) ==
                     android.content.pm.PackageManager.PERMISSION_GRANTED) vm.setSmsAuto(true)
                 else launcher.launch(android.Manifest.permission.SEND_SMS)
@@ -346,4 +435,9 @@ private fun SmsSettings(vm: SettingsViewModel, s: AppSettings) {
             )
         }
     }
+}
+
+
+private object AppColorsBridge {
+    @Composable fun positive() = uz.qarzdaftar.pro.design.AppColors.finance.positive
 }
