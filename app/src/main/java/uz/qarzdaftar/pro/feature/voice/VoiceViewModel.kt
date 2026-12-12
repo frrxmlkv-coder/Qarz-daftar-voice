@@ -52,6 +52,21 @@ data class VoiceDraft(
     val direction get() = if (intent == VoiceIntent.DEBT_TAKEN || intent == VoiceIntent.PAYMENT_MADE) DebtDirection.TAKEN else DebtDirection.GIVEN
 }
 
+/** Ovozli savdo tasdiqlash ma'lumotlari. */
+data class SaleDraft(
+    val heard: String,
+    val productId: Long?,
+    val productName: String,
+    val unit: uz.qarzdaftar.pro.domain.model.ProductUnit,
+    val costPrice: Long,
+    val stockMilli: Long?,
+    val qtyText: String,
+    val priceText: String,
+    val payMode: uz.qarzdaftar.pro.feature.sales.PayMode,
+    val customerName: String,
+    val requestId: String,
+)
+
 data class AnswerLine(val title: String, val value: String, val route: String? = null)
 
 sealed interface VoiceUi {
@@ -59,6 +74,7 @@ sealed interface VoiceUi {
     data class Listening(val partial: String = "", val level: Float = 0f) : VoiceUi
     data class Failed(val message: String, val offerSystem: Boolean) : VoiceUi
     data class Confirm(val draft: VoiceDraft, val error: String? = null, val saving: Boolean = false) : VoiceUi
+    data class ConfirmSale(val draft: SaleDraft, val error: String? = null, val saving: Boolean = false) : VoiceUi
     data class Answer(val heard: String, val title: String, val lines: List<AnswerLine>, val route: String?, val routeLabel: String?) : VoiceUi
     data class Done(val message: String, val route: String?) : VoiceUi
 }
@@ -73,7 +89,11 @@ class VoiceViewModel @Inject constructor(
     private val createDebt: CreateDebtUseCase,
     private val payDebts: PayCustomerDebtsUseCase,
     private val saveCustomer: SaveCustomerUseCase,
+    private val commerce: uz.qarzdaftar.pro.data.CommerceRepository,
+    private val createSale: uz.qarzdaftar.pro.domain.usecase.CreateSaleUseCase,
 ) : ViewModel() {
+    private val productRows = commerce.products.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private val saleSummaries = commerce.saleSummaries.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _ui = MutableStateFlow<VoiceUi>(VoiceUi.Hidden)
     val ui: StateFlow<VoiceUi> = _ui.asStateFlow()
@@ -84,6 +104,11 @@ class VoiceViewModel @Inject constructor(
 
     val history = voiceLog.recent().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val ledger = debts.ledger.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Google ovoz oynasini ochish so'rovi (UI tomonida bajariladi). */
+    private val _systemRequest = MutableStateFlow(0)
+    val systemRequest: StateFlow<Int> = _systemRequest.asStateFlow()
+    private var inAppFailed = false
 
     private var listenJob: Job? = null
     private val recentlyExecuted = mutableMapOf<String, Long>()
@@ -96,6 +121,15 @@ class VoiceViewModel @Inject constructor(
 
     fun beginListening() {
         listenJob?.cancel()
+        viewModelScope.launch {
+            if (settings.current().voiceSystemDialog) {
+                _ui.value = VoiceUi.Listening(partial = "Google ovoz oynasi ochilmoqda…")
+                _systemRequest.value += 1
+            } else beginInApp()
+        }
+    }
+
+    private fun beginInApp() {
         if (!engine.isAvailable) {
             _ui.value = VoiceUi.Failed("Telefoningizda ovoz tanish xizmati topilmadi. Google ilovasini o'rnating yoki yangilang.", offerSystem = true)
             return
@@ -108,10 +142,28 @@ class VoiceViewModel @Inject constructor(
                     is SpeechEvent.Level -> (_ui.value as? VoiceUi.Listening)?.let { _ui.value = it.copy(level = e.rms) }
                     is SpeechEvent.Partial -> (_ui.value as? VoiceUi.Listening)?.let { _ui.value = it.copy(partial = e.text) }
                     is SpeechEvent.Results -> onResults(e.candidates)
-                    is SpeechEvent.Error -> _ui.value = VoiceUi.Failed(e.message, offerSystem = e.needsNetwork)
+                    is SpeechEvent.Error -> {
+                        _ui.value = VoiceUi.Failed(e.message, offerSystem = true)
+                        if (e.useSystemDialog) { inAppFailed = true; _systemRequest.value += 1 }
+                    }
                 }
             }
         }
+    }
+
+    /** Google oynasidan natija keldi. Ilova ichidagi tanish ishlamagan bo'lsa – keyingi safar ham shu yo'l. */
+    fun onSystemResults(list: List<String>) {
+        if (list.isEmpty()) { stop(); return }
+        if (inAppFailed) viewModelScope.launch { settings.setVoiceSystemDialog(true) }
+        inAppFailed = false
+        onResults(list)
+    }
+
+    fun systemUnavailable() {
+        _ui.value = VoiceUi.Failed(
+            "Telefonda Google ovoz xizmati topilmadi. Play Market'dan «Google» ilovasini o'rnating yoki yangilang. Hozircha buyruqni yozib kiritishingiz mumkin.",
+            offerSystem = false,
+        )
     }
 
     fun permissionDenied() {
@@ -222,12 +274,47 @@ class VoiceViewModel @Inject constructor(
                 say(if (list.isEmpty()) "Muddati o'tgan qarz yo'q" else "${list.size} ta muddati o'tgan qarz")
             }
 
-            VoiceIntent.EXPENSE, VoiceIntent.SALE, VoiceIntent.PROFIT -> {
-                answer(
-                    heard, cmd.intent.label,
-                    listOf(AnswerLine("Bu bo'lim (savdo, xarajat, foyda) keyingi bosqichda qo'shiladi.", "")),
-                    null, null,
+            VoiceIntent.SALE -> {
+                val rows = productRows.value.filter { !it.product.archived }
+                val match = cmd.productName?.let { n ->
+                    val k = VoiceParser.looseKey(n)
+                    rows.firstOrNull { VoiceParser.looseKey(it.product.name) == k }
+                        ?: rows.firstOrNull { VoiceParser.looseKey(it.product.name).startsWith(k) || k.startsWith(VoiceParser.looseKey(it.product.name)) }
+                }?.product
+                val qty = cmd.qtyMilli ?: 1000L
+                val price = cmd.unitPrice ?: match?.salePrice ?: cmd.amount
+                val draft = SaleDraft(
+                    heard = heard, productId = match?.id, productName = match?.name ?: cmd.productName ?: "Savdo",
+                    unit = match?.unit ?: uz.qarzdaftar.pro.domain.model.ProductUnit.DONA, costPrice = match?.costPrice ?: 0,
+                    stockMilli = match?.stockMilli, qtyText = uz.qarzdaftar.pro.domain.SaleMath.formatQty(qty),
+                    priceText = price?.let { Money.format(it, false) }.orEmpty(),
+                    payMode = uz.qarzdaftar.pro.feature.sales.PayMode.CASH, customerName = "", requestId = newRequestId(),
                 )
+                _ui.value = VoiceUi.ConfirmSale(draft, error = if (price == null) "Narx aniqlanmadi. Narxni kiriting." else null)
+                voiceLog.log(heard, cmd.intent.name, "savdo tasdiqlash kutilmoqda")
+            }
+
+            VoiceIntent.PROFIT -> {
+                val today = Dates.today()
+                val todays = saleSummaries.value.filter { Dates.toLocalDate(it.sale.createdAt) == today }
+                val net = todays.sumOf { it.netTotal }
+                val profit = todays.sumOf { it.profit }
+                val known = todays.all { it.sale.costKnown }
+                answer(
+                    heard, "Bugungi natija",
+                    listOf(
+                        AnswerLine("Cheklar soni", "${todays.size}"),
+                        AnswerLine("Sof savdo", Money.format(net)),
+                        AnswerLine("Foyda" + if (known) "" else " (ba'zi tannarxlar noma'lum)", Money.format(profit)),
+                        AnswerLine("Shundan nasiya", Money.format(todays.sumOf { it.sale.debtAmount })),
+                    ),
+                    Routes.SALES, "Savdo tarixi",
+                )
+                say("Bugun ${todays.size} ta savdo, jami ${Money.format(net)}, foyda ${Money.format(profit)}")
+            }
+
+            VoiceIntent.EXPENSE -> {
+                answer(heard, cmd.intent.label, listOf(AnswerLine("Xarajatlar bo'limi keyingi bosqichda (kassa bilan birga) qo'shiladi.", "")), null, null)
                 voiceLog.log(heard, cmd.intent.name, "hali qo'llab-quvvatlanmaydi")
             }
 
@@ -299,9 +386,54 @@ class VoiceViewModel @Inject constructor(
         }
     }
 
+    fun updateSale(transform: (SaleDraft) -> SaleDraft) {
+        val c = _ui.value as? VoiceUi.ConfirmSale ?: return
+        _ui.value = c.copy(draft = transform(c.draft), error = null)
+    }
+
+    fun confirmSale() {
+        val c = _ui.value as? VoiceUi.ConfirmSale ?: return
+        if (c.saving) return
+        val d = c.draft
+        val qty = uz.qarzdaftar.pro.domain.SaleMath.parseQty(d.qtyText, d.unit)
+        val price = Money.parse(d.priceText)
+        when {
+            qty == null -> { _ui.value = c.copy(error = "Miqdor noto'g'ri"); return }
+            price == null || price <= 0 -> { _ui.value = c.copy(error = "Narxni kiriting"); return }
+            d.payMode == uz.qarzdaftar.pro.feature.sales.PayMode.DEBT && d.customerName.isBlank() -> { _ui.value = c.copy(error = "Nasiya uchun mijoz ismini yozing"); return }
+        }
+        _ui.value = c.copy(saving = true)
+        viewModelScope.launch {
+            runCatching {
+                val line = uz.qarzdaftar.pro.domain.usecase.CartLine(d.productId, d.productName, d.unit, qty!!, price!!, d.costPrice)
+                val total = line.total
+                val customerId = if (d.payMode == uz.qarzdaftar.pro.feature.sales.PayMode.DEBT) {
+                    ledger.value?.customers?.firstOrNull { VoiceParser.looseKey(it.customer.name) == VoiceParser.looseKey(d.customerName) }?.customer?.id
+                        ?: saveCustomer(CustomerEntity(name = d.customerName)).getOrThrow()
+                } else null
+                val id = createSale(
+                    uz.qarzdaftar.pro.domain.usecase.NewSale(
+                        lines = listOf(line), discount = 0, customerId = customerId,
+                        paidCash = if (d.payMode == uz.qarzdaftar.pro.feature.sales.PayMode.CASH) total else 0,
+                        paidCard = if (d.payMode == uz.qarzdaftar.pro.feature.sales.PayMode.CARD) total else 0,
+                        debtAmount = if (d.payMode == uz.qarzdaftar.pro.feature.sales.PayMode.DEBT) total else 0,
+                        dueDate = null, note = "Ovozli: ${d.heard}", source = "voice", requestId = d.requestId,
+                    )
+                ).getOrThrow()
+                id to total
+            }.onSuccess { (id, total) ->
+                val msg = "Savdo saqlandi: ${d.productName}, ${Money.format(total)}"
+                voiceLog.log(d.heard, VoiceIntent.SALE.name, msg)
+                _ui.value = VoiceUi.Done(msg, Routes.sale(id))
+                say(msg)
+            }.onFailure { _ui.value = c.copy(saving = false, error = it.message ?: "Xatolik") }
+        }
+    }
+
     fun dismiss() { _ui.value = VoiceUi.Hidden }
 
     private suspend fun say(text: String) {
-        if (settings.current().voiceReply) speaker.say(text)
+        val s = settings.current()
+        if (s.voiceReply) speaker.say(text, s.ttsVoice, s.ttsRate, s.ttsPitch)
     }
 }

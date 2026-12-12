@@ -31,6 +31,10 @@ data class VoiceCommand(
     /** DUE_LIST uchun: bugundan necha kun keyin (0 – bugun, 1 – ertaga). */
     val dayOffset: Int?,
     val rawText: String,
+    /** SALE uchun: miqdor (milli), mahsulot nomi, bir birlik narxi. */
+    val qtyMilli: Long? = null,
+    val productName: String? = null,
+    val unitPrice: Long? = null,
 ) {
     val isMoneyOperation get() = intent in setOf(VoiceIntent.DEBT_GIVEN, VoiceIntent.DEBT_TAKEN, VoiceIntent.PAYMENT_RECEIVED, VoiceIntent.PAYMENT_MADE)
 }
@@ -124,7 +128,9 @@ object VoiceParser {
     private fun isNonMoneyUnit(t: String?): Boolean {
         if (t == null) return false
         val k = t.replace("'", "")
-        return k.startsWith("kun") || k.startsWith("hafta") || k == "oy" || k.startsWith("oyg") || k.startsWith("oyd") ||
+        return k == "ta" || k.startsWith("kg") || k.startsWith("kilo") || k.startsWith("litr") || k.startsWith("metr") ||
+            k.startsWith("quti") || k.startsWith("paket") || k.startsWith("blok") ||
+            k.startsWith("kun") || k.startsWith("hafta") || k == "oy" || k.startsWith("oyg") || k.startsWith("oyd") ||
             k.startsWith("oyl") || k.startsWith("dona") || k.startsWith("yil") || k.startsWith("mijoz") ||
             k.startsWith("den") || k.startsWith("nedel") || k.startsWith("mesyas") || monthIndex(k) != null
     }
@@ -316,6 +322,7 @@ object VoiceParser {
         return k in setOf(
             "oldi", "oldim", "olib", "olgan", "berdi", "berdim", "berib", "berdilar", "uzdi", "uzdim", "uzib",
             "keldi", "ketdi", "keltirdi", "kiritdi", "tushdi", "qoldi", "vzyal", "vzyala", "zanyal", "zanyala", "dal", "dala",
+            "qildim", "qildi", "qilindi", "boldi", "sotdim", "sotdi", "sotildi", "hisobla", "hisoblab",
         ) || monthIndex(k) != null
     }
 
@@ -386,6 +393,20 @@ object VoiceParser {
         )
         val name = if (needsName) findKnownName(tokens, knownNames) ?: extractName(tokens, excluded) else null
 
+        if (intent == VoiceIntent.SALE) {
+            val sale = parseSale(tokens)
+            val amount = amountSpan?.value
+            val unitPrice = sale.unitPrice ?: if (amount != null && sale.qtyMilli != null && sale.qtyMilli > 0) amount * 1000 / sale.qtyMilli else null
+            val total = when {
+                sale.unitPrice != null && sale.qtyMilli != null -> sale.unitPrice * sale.qtyMilli / 1000
+                else -> amount
+            }
+            return VoiceCommand(
+                intent = intent, name = null, amount = total, date = dates.date, dueDate = null, count = null, dayOffset = null,
+                rawText = text.trim(), qtyMilli = sale.qtyMilli, productName = sale.product, unitPrice = unitPrice,
+            )
+        }
+
         val count = if (intent == VoiceIntent.TOP_DEBTORS) numberSpans(tokens).firstOrNull()?.value?.toInt()?.coerceIn(1, 100) else null
         val debtIntent = intent == VoiceIntent.DEBT_GIVEN || intent == VoiceIntent.DEBT_TAKEN
 
@@ -399,6 +420,53 @@ object VoiceParser {
             dayOffset = if (intent == VoiceIntent.DUE_LIST) (dates.dayOffset ?: 0) else null,
             rawText = text.trim(),
         )
+    }
+
+    private val qtyUnits = listOf("dona", "ta", "kg", "kilo", "kilogramm", "litr", "metr", "quti", "paket", "blok")
+    private val priceMarkers = setOf("bittasi", "donasi", "kilosi", "kilogrammi", "litri", "metri", "qutisi", "paketi", "narxi", "har", "dan", "danasi")
+
+    private val productWords = setOf("non", "un", "yog", "shakar")
+    private fun saleWordOk(t: String) = !isNum(t) && t.any { it.isLetter() } &&
+        (!isStopOrVerb(t) || t.replace("'", "") in productWords) && t.replace("'", "") !in priceMarkers && !isNonMoneyUnit(t)
+
+    internal data class SaleInfo(val qtyMilli: Long?, val product: String?, val unitPrice: Long?)
+
+    /** "10 dona non sotildi, bittasi 5 ming so'm" -> (10 000, "Non", 5 000) */
+    internal fun parseSale(tokens: List<String>): SaleInfo {
+        val keys = tokens.map { it.replace("'", "") }
+        val spans = numberSpans(tokens)
+        var qty: Long? = null
+        var product: String? = null
+        var qtySpan: Span? = null
+        for (sp in spans) {
+            val next = keys.getOrNull(sp.end) ?: continue
+            if (qtyUnits.any { next == it || next.startsWith(it) && next.length - it.length <= 3 }) {
+                qty = sp.value * 1000; qtySpan = sp
+                val cand = tokens.getOrNull(sp.end + 1)
+                if (cand != null && saleWordOk(cand)) product = cand
+                break
+            }
+        }
+        val qs = qtySpan
+        if (product == null) {
+            product = tokens.withIndex().firstOrNull { (i, t) ->
+                (qs == null || i !in qs.start..qs.end) && saleWordOk(t)
+            }?.value
+        }
+        var unitPrice: Long? = null
+        val markerIdx = keys.indexOfFirst { it in priceMarkers && it != "dan" }
+        if (markerIdx >= 0) unitPrice = spans.firstOrNull { it.start > markerIdx && it != qtySpan }?.value
+        if (unitPrice == null) {
+            // "5 mingdan" – narx
+            val withDan = spans.firstOrNull { sp -> sp != qtySpan && keys.getOrNull(sp.end - 1)?.endsWith("dan") == true }
+            unitPrice = withDan?.value
+        }
+        val cleaned = product?.let { p ->
+            var w = p
+            for (suf in listOf("ni", "dan", "ga")) if (w.endsWith(suf) && w.length - suf.length >= 3) { w = w.dropLast(suf.length); break }
+            w.replaceFirstChar { it.uppercaseChar() }
+        }
+        return SaleInfo(qty, cleaned, unitPrice)
     }
 
     /** Bir nechta tanib olish variantidan eng to'liqini tanlaydi. */

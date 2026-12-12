@@ -41,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -86,6 +89,7 @@ class SecurityViewModel @Inject constructor(
     fun removePin() = viewModelScope.launch { repo.removePin(); audit.log(AuditLogger.SETTINGS, 0, "pin", "PIN-kod o'chirildi") }
     fun setBiometric(v: Boolean) = viewModelScope.launch { repo.setBiometric(v) }
     fun setAutoLock(m: Int) = viewModelScope.launch { repo.setAutoLock(m) }
+    fun setSecureScreen(v: Boolean) = viewModelScope.launch { repo.setSecureScreen(v) }
 }
 
 fun biometricAvailable(context: android.content.Context): Boolean =
@@ -104,114 +108,116 @@ fun showBiometric(activity: FragmentActivity, onSuccess: () -> Unit) {
     prompt.authenticate(info)
 }
 
-/** 4 xonali PIN klaviaturasi. */
-@Composable
-fun PinPad(title: String, subtitle: String?, error: String?, onComplete: (String) -> Unit, extra: (@Composable () -> Unit)? = null) {
-    var pin by remember { mutableStateOf("") }
-    LaunchedEffect(error) { if (error != null) pin = "" }
-    Column(
-        Modifier.fillMaxWidth().widthIn(max = 360.dp).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-        Spacer(Modifier.height(12.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        if (subtitle != null) Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            repeat(4) { i ->
-                Box(Modifier.size(16.dp).clip(CircleShape).background(
-                    if (i < pin.length) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                ))
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Text(error ?: " ", color = AppColors.finance.negative, fontSize = 13.sp)
-        Spacer(Modifier.height(10.dp))
-        val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<")
-        keys.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-                row.forEach { k ->
-                    Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                        when (k) {
-                            "" -> extra?.invoke()
-                            "<" -> IconButton(onClick = { pin = pin.dropLast(1) }, modifier = Modifier.size(72.dp)) {
-                                Icon(Icons.AutoMirrored.Filled.Backspace, "O'chirish")
-                            }
-                            else -> Surface(
-                                shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier.size(72.dp).clip(CircleShape).clickable {
-                                    if (pin.length < 4) {
-                                        pin += k
-                                        if (pin.length == 4) { val p = pin; onComplete(p) }
-                                    }
-                                },
-                            ) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(k, fontSize = 26.sp, fontWeight = FontWeight.SemiBold) } }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 fun LockScreen(biometricEnabled: Boolean, onUnlocked: () -> Unit) {
     val vm: SecurityViewModel = hiltViewModel()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
+    var errorSignal by remember { mutableIntStateOf(0) }
+    var success by remember { mutableStateOf(false) }
+    var lockedSeconds by remember { mutableIntStateOf(0) }
+    var forgot by remember { mutableStateOf(false) }
     val canBio = biometricEnabled && biometricAvailable(context)
-    LaunchedEffect(Unit) { if (canBio) (context as? FragmentActivity)?.let { showBiometric(it, onUnlocked) } }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(), contentAlignment = Alignment.Center) {
-        PinPad(
-            title = "PIN-kodni kiriting", subtitle = null, error = error,
-            onComplete = { pin ->
-                scope.launch {
-                    val until = vm.lockedUntil()
-                    if (until > System.currentTimeMillis()) {
-                        error = "Ko'p xato urinish. ${(until - System.currentTimeMillis()) / 1000 + 1} soniyadan keyin urinib ko'ring"
-                        return@launch
-                    }
-                    if (vm.verify(pin)) onUnlocked() else { error = "PIN-kod noto'g'ri"; delay(50) }
+    fun unlockAnimated() = scope.launch { success = true; delay(220); onUnlocked() }
+
+    LaunchedEffect(Unit) {
+        val until = vm.lockedUntil()
+        val now = System.currentTimeMillis()
+        lockedSeconds = if (until > now) ((until - now) / 1000 + 1).toInt() else 0
+        if (canBio && lockedSeconds == 0) (context as? FragmentActivity)?.let { showBiometric(it) { unlockAnimated() } }
+    }
+    LaunchedEffect(lockedSeconds) {
+        if (lockedSeconds > 0) { delay(1000); lockedSeconds -= 1 }
+    }
+
+    val name = settings.ownerName.trim()
+    PinScreen(
+        title = if (name.isNotEmpty()) "${greeting()}, $name" else greeting(),
+        subtitle = (settings.shopName.ifBlank { "Qarz Daftar Pro" }) + " · PIN-kodni kiriting",
+        errorText = error,
+        errorSignal = errorSignal,
+        successSignal = success,
+        lockedSeconds = lockedSeconds,
+        showBiometric = canBio,
+        onBiometric = { (context as? FragmentActivity)?.let { showBiometric(it) { unlockAnimated() } } },
+        footer = { PinTextButton("PIN-kodni unutdingizmi?") { forgot = true } },
+        onComplete = { pin ->
+            scope.launch {
+                val until = vm.lockedUntil()
+                if (until > System.currentTimeMillis()) {
+                    lockedSeconds = ((until - System.currentTimeMillis()) / 1000 + 1).toInt()
+                    errorSignal++
+                    return@launch
                 }
-            },
-            extra = {
-                if (canBio) IconButton(onClick = { (context as? FragmentActivity)?.let { showBiometric(it, onUnlocked) } }, modifier = Modifier.size(72.dp)) {
-                    Icon(Icons.Default.Fingerprint, "Barmoq izi", modifier = Modifier.size(36.dp))
+                if (vm.verify(pin)) unlockAnimated()
+                else {
+                    val u2 = vm.lockedUntil()
+                    if (u2 > System.currentTimeMillis()) lockedSeconds = ((u2 - System.currentTimeMillis()) / 1000 + 1).toInt()
+                    error = "PIN-kod noto'g'ri"
+                    errorSignal++
                 }
+            }
+        },
+    )
+    if (forgot) {
+        AlertDialog(
+            onDismissRequest = { forgot = false },
+            title = { Text("PIN-kodni tiklash") },
+            text = {
+                Text(
+                    "Xavfsizlik uchun PIN-kodni ilova ichida tiklab bo'lmaydi — aks holda begona odam ham kira olardi.\n\n" +
+                        (if (canBio) "• Barmoq izi orqali kiring va Xavfsizlik bo'limida yangi PIN o'rnating.\n" else "") +
+                        "• Agar zaxira nusxangiz bo'lsa: ilovani o'chirib qayta o'rnating va «Zaxira nusxasi → Tiklash» orqali ma'lumotlarni qaytaring.\n" +
+                        "• 5 marta xato kiritilganda ilova vaqtincha bloklanadi."
+                )
             },
+            confirmButton = { TextButton(onClick = { forgot = false }) { Text("Tushunarli") } },
         )
     }
 }
 
-/** PIN o'rnatish: ikki marta kiritiladi. */
+/** PIN o'rnatish: to'liq ekranda, ikki marta kiritiladi. */
 @Composable
 fun SetPinDialog(onSet: (String) -> Unit, onDismiss: () -> Unit) {
     var first by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Bekor") } },
-        text = {
-            Box(Modifier.verticalScroll(rememberScrollState())) {
-                PinPad(
-                    title = if (first == null) "Yangi PIN-kod" else "PIN-kodni takrorlang",
-                    subtitle = "4 ta raqam", error = error,
-                    onComplete = { p ->
-                        val f = first
-                        when {
-                            f == null -> { first = p; error = null }
-                            f == p -> onSet(p)
-                            else -> { first = null; error = "Mos kelmadi. Qaytadan kiriting" }
-                        }
-                    },
-                )
-            }
-        },
-    )
+    var errorSignal by remember { mutableIntStateOf(0) }
+    var step by remember { mutableIntStateOf(0) }
+    var success by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // key(step) – ikkinchi bosqichda nuqtalar tozalanadi
+        androidx.compose.runtime.key(step) {
+            PinScreen(
+                title = if (first == null) "Yangi PIN-kod" else "PIN-kodni tasdiqlang",
+                subtitle = if (first == null) "$PIN_LENGTH xonali kod o'ylab toping. Tug'ilgan yil yoki 1234 kabi oson kodlardan saqlaning."
+                else "Xuddi shu kodni yana bir marta kiriting",
+                errorText = error, errorSignal = errorSignal, successSignal = success,
+                footer = { PinTextButton("Bekor qilish", onDismiss) },
+                onComplete = { p ->
+                    val f = first
+                    when {
+                        f == null && isWeakPin(p) -> { error = "Bu kod juda oson. Boshqasini tanlang"; errorSignal++ }
+                        f == null -> { first = p; error = null; step++ }
+                        f == p -> scope.launch { success = true; delay(250); onSet(p) }
+                        else -> { first = null; error = "Kodlar mos kelmadi. Qaytadan boshlang"; step++; errorSignal++ }
+                    }
+                },
+            )
+        }
+    }
+}
+
+/** 0000, 1111, 1234, 4321 kabi oson kodlar. */
+fun isWeakPin(p: String): Boolean {
+    if (p.toSet().size == 1) return true
+    val d = p.map { it - '0' }
+    val asc = d.zipWithNext().all { (a, b) -> b - a == 1 }
+    val desc = d.zipWithNext().all { (a, b) -> a - b == 1 }
+    return asc || desc
 }
 
 @Composable
@@ -252,6 +258,15 @@ fun SecurityScreen(onBack: () -> Unit) {
                                 }
                             }
                         }
+                    }
+                }
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        ToggleRow(
+                            "Ekran tasvirini himoyalash",
+                            "Skrinshot olishni taqiqlash va so'nggi ilovalar ro'yxatida ma'lumotlarni yashirish",
+                            s.secureScreen,
+                        ) { vm.setSecureScreen(it) }
                     }
                 }
                 SectionTitle("Ma'lumotlar himoyasi")

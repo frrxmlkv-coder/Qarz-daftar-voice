@@ -20,6 +20,15 @@ import uz.qarzdaftar.pro.database.VoiceCommandEntity
 import uz.qarzdaftar.pro.domain.model.DebtDirection
 import uz.qarzdaftar.pro.domain.model.InterestType
 import uz.qarzdaftar.pro.domain.model.SmsType
+import uz.qarzdaftar.pro.domain.model.MovementType
+import uz.qarzdaftar.pro.domain.model.ProductUnit
+import uz.qarzdaftar.pro.domain.model.RefundMode
+import uz.qarzdaftar.pro.database.CategoryEntity
+import uz.qarzdaftar.pro.database.ProductEntity
+import uz.qarzdaftar.pro.database.StockMovementEntity
+import uz.qarzdaftar.pro.database.SaleEntity
+import uz.qarzdaftar.pro.database.SaleItemEntity
+import uz.qarzdaftar.pro.database.ReturnEntity
 import uz.qarzdaftar.pro.domain.usecase.ValidationException
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -48,7 +57,7 @@ class BackupRepository @Inject constructor(
         runCatching {
             if (password.length < 4) throw ValidationException("Parol kamida 4 belgidan iborat bo'lsin")
             val root = JSONObject()
-            root.put("version", 1)
+            root.put("version", 2)
             root.put("createdAt", System.currentTimeMillis())
             val groups = db.customers().allGroups()
             val customers = db.customers().all()
@@ -86,6 +95,39 @@ class BackupRepository @Inject constructor(
             }))
             root.put("voice", JSONArray(db.voice().all().map { v ->
                 JSONObject().put("id", v.id).put("text", v.text).put("intent", v.intent).put("result", v.result).put("createdAt", v.createdAt)
+            }))
+
+            root.put("categories", JSONArray(db.catalog().allCategories().map { c ->
+                JSONObject().put("id", c.id).put("name", c.name).put("createdAt", c.createdAt).put("updatedAt", c.updatedAt)
+            }))
+            root.put("products", JSONArray(db.catalog().allProducts().map { p ->
+                JSONObject().put("id", p.id).put("name", p.name).put("barcode", p.barcode).put("categoryId", p.categoryId ?: JSONObject.NULL)
+                    .put("unit", p.unit.name).put("costPrice", p.costPrice).put("salePrice", p.salePrice).put("stockMilli", p.stockMilli)
+                    .put("minStockMilli", p.minStockMilli).put("supplier", p.supplier).put("note", p.note)
+                    .put("expiryDate", p.expiryDate ?: JSONObject.NULL).put("archived", p.archived)
+                    .put("createdAt", p.createdAt).put("updatedAt", p.updatedAt)
+            }))
+            root.put("movements", JSONArray(db.catalog().allMovements().map { m ->
+                JSONObject().put("id", m.id).put("productId", m.productId).put("type", m.type.name).put("qtyMilli", m.qtyMilli)
+                    .put("unitCost", m.unitCost).put("saleId", m.saleId ?: JSONObject.NULL).put("note", m.note)
+                    .put("requestId", m.requestId).put("createdAt", m.createdAt)
+            }))
+            root.put("sales", JSONArray(db.sales().allSales().map { x ->
+                JSONObject().put("id", x.id).put("receiptNo", x.receiptNo).put("customerId", x.customerId ?: JSONObject.NULL)
+                    .put("subtotal", x.subtotal).put("discount", x.discount).put("total", x.total).put("paidCash", x.paidCash)
+                    .put("paidCard", x.paidCard).put("debtAmount", x.debtAmount).put("debtId", x.debtId ?: JSONObject.NULL)
+                    .put("costTotal", x.costTotal).put("costKnown", x.costKnown).put("note", x.note).put("source", x.source)
+                    .put("requestId", x.requestId).put("createdAt", x.createdAt).put("updatedAt", x.updatedAt)
+            }))
+            root.put("saleItems", JSONArray(db.sales().allItems().map { i ->
+                JSONObject().put("id", i.id).put("saleId", i.saleId).put("productId", i.productId ?: JSONObject.NULL).put("name", i.name)
+                    .put("unit", i.unit.name).put("qtyMilli", i.qtyMilli).put("price", i.price).put("costPrice", i.costPrice)
+                    .put("lineTotal", i.lineTotal).put("returnedMilli", i.returnedMilli)
+            }))
+            root.put("returns", JSONArray(db.sales().allReturns().map { r ->
+                JSONObject().put("id", r.id).put("saleId", r.saleId).put("saleItemId", r.saleItemId).put("productId", r.productId ?: JSONObject.NULL)
+                    .put("qtyMilli", r.qtyMilli).put("amount", r.amount).put("costAmount", r.costAmount).put("refundMode", r.refundMode.name)
+                    .put("note", r.note).put("requestId", r.requestId).put("createdAt", r.createdAt)
             }))
 
             val encrypted = encrypt(root.toString().toByteArray(Charsets.UTF_8), password)
@@ -152,12 +194,50 @@ class BackupRepository @Inject constructor(
                 VoiceCommandEntity(it.getLong("id"), it.getString("text"), it.optString("intent"), it.optString("result"), it.getLong("createdAt"))
             }
 
+            val categories = arr("categories").map { CategoryEntity(it.getLong("id"), it.getString("name"), it.getLong("createdAt"), it.getLong("updatedAt")) }
+            val products = arr("products").map {
+                ProductEntity(
+                    id = it.getLong("id"), name = it.getString("name"), barcode = it.optString("barcode"), categoryId = it.optLongOrNull("categoryId"),
+                    unit = ProductUnit.valueOf(it.optString("unit", "DONA")), costPrice = it.optLong("costPrice"), salePrice = it.optLong("salePrice"),
+                    stockMilli = it.optLong("stockMilli"), minStockMilli = it.optLong("minStockMilli"), supplier = it.optString("supplier"),
+                    note = it.optString("note"), expiryDate = it.optLongOrNull("expiryDate"), archived = it.optBoolean("archived"),
+                    createdAt = it.getLong("createdAt"), updatedAt = it.getLong("updatedAt"),
+                )
+            }
+            val movements = arr("movements").map {
+                StockMovementEntity(it.getLong("id"), it.getLong("productId"), MovementType.valueOf(it.getString("type")), it.getLong("qtyMilli"),
+                    it.optLong("unitCost"), it.optLongOrNull("saleId"), it.optString("note"), it.getString("requestId"), it.getLong("createdAt"))
+            }
+            val sales = arr("sales").map {
+                SaleEntity(
+                    id = it.getLong("id"), receiptNo = it.getLong("receiptNo"), customerId = it.optLongOrNull("customerId"),
+                    subtotal = it.getLong("subtotal"), discount = it.optLong("discount"), total = it.getLong("total"),
+                    paidCash = it.optLong("paidCash"), paidCard = it.optLong("paidCard"), debtAmount = it.optLong("debtAmount"),
+                    debtId = it.optLongOrNull("debtId"), costTotal = it.optLong("costTotal"), costKnown = it.optBoolean("costKnown", true),
+                    note = it.optString("note"), source = it.optString("source", "manual"), requestId = it.getString("requestId"),
+                    createdAt = it.getLong("createdAt"), updatedAt = it.getLong("updatedAt"),
+                )
+            }
+            val saleItems = arr("saleItems").map {
+                SaleItemEntity(it.getLong("id"), it.getLong("saleId"), it.optLongOrNull("productId"), it.getString("name"),
+                    ProductUnit.valueOf(it.optString("unit", "DONA")), it.getLong("qtyMilli"), it.getLong("price"), it.optLong("costPrice"),
+                    it.getLong("lineTotal"), it.optLong("returnedMilli"))
+            }
+            val returns = arr("returns").map {
+                ReturnEntity(it.getLong("id"), it.getLong("saleId"), it.getLong("saleItemId"), it.optLongOrNull("productId"), it.getLong("qtyMilli"),
+                    it.getLong("amount"), it.optLong("costAmount"), RefundMode.valueOf(it.getString("refundMode")), it.optString("note"),
+                    it.getString("requestId"), it.getLong("createdAt"))
+            }
+
             val r = db.restore()
             db.withTransaction {
+                r.clearReturns(); r.clearSaleItems(); r.clearMovements(); r.clearSales(); r.clearProducts(); r.clearCategories()
                 r.clearSmsLogs(); r.clearPayments(); r.clearDebts(); r.clearCustomers(); r.clearGroups()
                 r.clearTemplates(); r.clearAudit(); r.clearVoice()
                 r.groups(groups); r.customers(customers); r.debts(debts); r.payments(payments)
                 r.templates(templates); r.smsLogs(logs); r.audit(auditRows); r.voice(voice)
+                r.categories(categories); r.products(products); r.movements(movements)
+                r.sales(sales); r.saleItems(saleItems); r.returns(returns)
             }
             audit.log(AuditLogger.SETTINGS, 0, "restore", "Zaxiradan tiklandi: ${customers.size} mijoz, ${debts.size} qarz")
             BackupInfo(customers.size, debts.size, payments.size)

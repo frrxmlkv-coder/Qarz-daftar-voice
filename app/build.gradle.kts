@@ -14,8 +14,8 @@ android {
         applicationId = "uz.qarzdaftar.pro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0-bosqich1"
+        versionCode = 3
+        versionName = "2.1.0-bosqich2"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -56,6 +56,7 @@ android {
 
 ksp {
     arg("room.generateKotlin", "true")
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -91,6 +92,9 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("androidx.biometric:biometric:1.1.0")
+    // Shtrix-kod/QR skaner (Google Play xizmatlari orqali, kamera ruxsatisiz)
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")

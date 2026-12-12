@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -65,6 +66,13 @@ import uz.qarzdaftar.pro.feature.sms.SmsTemplatesScreen
 import uz.qarzdaftar.pro.feature.voice.VoiceAssistantScreen
 import uz.qarzdaftar.pro.feature.voice.VoiceSheetHost
 import uz.qarzdaftar.pro.feature.voice.VoiceViewModel
+import uz.qarzdaftar.pro.feature.sales.PosScreen
+import uz.qarzdaftar.pro.feature.sales.SaleDetailScreen
+import uz.qarzdaftar.pro.feature.sales.SalesHistoryScreen
+import uz.qarzdaftar.pro.feature.products.InventoryScreen
+import uz.qarzdaftar.pro.feature.products.ProductDetailScreen
+import uz.qarzdaftar.pro.feature.products.ProductEditScreen
+import uz.qarzdaftar.pro.feature.products.ProductsScreen
 
 object Routes {
     const val DASHBOARD = "dashboard"
@@ -81,6 +89,14 @@ object Routes {
     const val ABOUT = "about"
     const val AUDIT = "audit"
     const val ARCHIVE = "archive"
+    const val POS = "pos"
+    const val SALES = "sales"
+    const val PRODUCTS = "products"
+    const val INVENTORY = "inventory"
+
+    fun sale(id: Long) = "sale/$id"
+    fun product(id: Long) = "product/$id"
+    fun productEdit(id: Long = 0, barcode: String = "") = "product_edit/$id?barcode=${android.net.Uri.encode(barcode)}"
 
     fun customer(id: Long) = "customer/$id"
     fun customerEdit(id: Long = 0) = "customer_edit/$id"
@@ -96,10 +112,10 @@ val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("Snackba
 private data class TopItem(val route: String, val label: String, val icon: ImageVector)
 
 private val topItems = listOf(
-    TopItem(Routes.DASHBOARD, "Bosh sahifa", Icons.Default.Dashboard),
+    TopItem(Routes.DASHBOARD, "Asosiy", Icons.Default.Dashboard),
+    TopItem(Routes.POS, "Savdo", Icons.Default.PointOfSale),
     TopItem(Routes.CUSTOMERS, "Mijozlar", Icons.Default.Groups),
     TopItem(Routes.DEBTS, "Qarzlar", Icons.AutoMirrored.Filled.ReceiptLong),
-    TopItem(Routes.CALENDAR, "Muddatlar", Icons.Default.CalendarMonth),
     TopItem(Routes.MORE, "Ko'proq", Icons.Default.MoreHoriz),
 )
 
@@ -117,7 +133,8 @@ fun AppShell(openRequest: String?, onOpenHandled: () -> Unit) {
         if (openRequest == "calendar") { navigateTop(nav, Routes.CALENDAR); onOpenHandled() }
     }
 
-    val showMic = route != Routes.VOICE && !route.startsWith("customer_edit") && !route.startsWith("debt_new")
+    val showMic = route != Routes.VOICE && route != Routes.POS && !route.startsWith("customer_edit") &&
+        !route.startsWith("debt_new") && !route.startsWith("product_edit")
 
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
         Row(Modifier.fillMaxSize()) {
@@ -205,6 +222,19 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.ABOUT) { AboutScreen(back) }
         composable(Routes.AUDIT) { AuditScreen(back) }
         composable(Routes.ARCHIVE) { ArchiveScreen(nav) }
+        composable(Routes.POS) { PosScreen(nav) }
+        composable(Routes.SALES) { SalesHistoryScreen(nav) }
+        composable(Routes.PRODUCTS) { ProductsScreen(nav) }
+        composable(Routes.INVENTORY) { InventoryScreen(nav) }
+        composable("sale/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { SaleDetailScreen(nav) }
+        composable("product/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { ProductDetailScreen(nav) }
+        composable(
+            "product_edit/{id}?barcode={barcode}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType },
+                navArgument("barcode") { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { ProductEditScreen(nav) }
         composable("customer/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerDetailScreen(nav) }
         composable("customer_edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerEditScreen(nav) }
         composable(

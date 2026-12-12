@@ -43,6 +43,10 @@ class MainActivity : FragmentActivity() {
             val locked by vm.locked.collectAsStateWithLifecycle()
             val ready by vm.ready.collectAsStateWithLifecycle()
             val s = settings
+            androidx.compose.runtime.LaunchedEffect(s?.secureScreen) {
+                if (s?.secureScreen != false) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            }
             QarzProTheme(mode = s?.theme ?: ThemeMode.SYSTEM) {
                 when {
                     !ready || s == null -> Unit

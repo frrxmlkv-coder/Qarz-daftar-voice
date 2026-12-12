@@ -138,6 +138,12 @@ interface RestoreDao {
     @Query("DELETE FROM sms_templates") suspend fun clearTemplates()
     @Query("DELETE FROM audit_logs") suspend fun clearAudit()
     @Query("DELETE FROM voice_commands") suspend fun clearVoice()
+    @Query("DELETE FROM returns") suspend fun clearReturns()
+    @Query("DELETE FROM sale_items") suspend fun clearSaleItems()
+    @Query("DELETE FROM sales") suspend fun clearSales()
+    @Query("DELETE FROM stock_movements") suspend fun clearMovements()
+    @Query("DELETE FROM products") suspend fun clearProducts()
+    @Query("DELETE FROM categories") suspend fun clearCategories()
 
     @Insert suspend fun groups(items: List<CustomerGroupEntity>)
     @Insert suspend fun customers(items: List<CustomerEntity>)
@@ -147,4 +153,10 @@ interface RestoreDao {
     @Insert suspend fun smsLogs(items: List<SmsLogEntity>)
     @Insert suspend fun audit(items: List<AuditLogEntity>)
     @Insert suspend fun voice(items: List<VoiceCommandEntity>)
+    @Insert suspend fun categories(items: List<CategoryEntity>)
+    @Insert suspend fun products(items: List<ProductEntity>)
+    @Insert suspend fun movements(items: List<StockMovementEntity>)
+    @Insert suspend fun sales(items: List<SaleEntity>)
+    @Insert suspend fun saleItems(items: List<SaleItemEntity>)
+    @Insert suspend fun returns(items: List<ReturnEntity>)
 }

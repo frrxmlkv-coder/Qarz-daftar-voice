@@ -40,6 +40,29 @@ class VoiceParserTest {
     }
     @Test fun spec10() = assertEquals(VoiceIntent.PROFIT, p("Bugungi foydamni hisobla.").intent)
 
+    @Test fun saleItemsWithUnitPrice() {
+        val c = p("10 dona non sotildi, bittasi 5 ming so'm.")
+        assertEquals(VoiceIntent.SALE, c.intent)
+        assertEquals(10_000L, c.qtyMilli)
+        assertEquals("Non", c.productName)
+        assertEquals(5_000L, c.unitPrice)
+        assertEquals(50_000L, c.amount)
+    }
+    @Test fun saleTotalOnly() {
+        val c = p("Bugun 2 million so'mlik savdo qildim")
+        assertEquals(VoiceIntent.SALE, c.intent)
+        assertEquals(2_000_000L, c.amount)
+        assertNull(c.qtyMilli)
+    }
+    @Test fun saleKgWithTotal() {
+        val c = p("2 kg go'sht 100 mingga sotdim")
+        assertEquals(VoiceIntent.SALE, c.intent)
+        assertEquals(2_000L, c.qtyMilli)
+        assertEquals("Go'sht", c.productName)
+        assertEquals(50_000L, c.unitPrice)
+        assertEquals(100_000L, c.amount)
+    }
+
     // ----- Qo'shimcha -----
     @Test fun words() = check("Dilnoza opa bir yarim million oldi", VoiceIntent.DEBT_GIVEN, "Dilnoza Opa", 1_500_000)
     @Test fun compound() = check("Botir ikki yuz ellik ming nasiyaga oldi", VoiceIntent.DEBT_GIVEN, "Botir", 250_000)

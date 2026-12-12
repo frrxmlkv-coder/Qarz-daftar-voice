@@ -23,6 +23,10 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sms
@@ -70,12 +74,22 @@ import uz.qarzdaftar.pro.navigation.Routes
 import javax.inject.Inject
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(private val repo: SettingsRepository, audit: AuditLogger) : ViewModel() {
+class SettingsViewModel @Inject constructor(
+    private val repo: SettingsRepository,
+    audit: AuditLogger,
+    private val speaker: uz.qarzdaftar.pro.voice.Speaker,
+) : ViewModel() {
+    val voices = speaker.voices
+    fun setTts(voice: String, rate: Int, pitch: Int) = viewModelScope.launch { repo.setTts(voice, rate, pitch) }
+    fun testVoice(voice: String, rate: Int, pitch: Int) =
+        speaker.say("Assalomu alaykum! Alisherga ellik ming so'm qarz yozildi. Jami qarzi ikki yuz ming so'm.", voice, rate, pitch)
+
     val settings = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
     val auditLog = audit.recent().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     fun setTheme(t: ThemeMode) = viewModelScope.launch { repo.setTheme(t) }
     fun setVoiceReply(v: Boolean) = viewModelScope.launch { repo.setVoiceReply(v) }
     fun setVoiceLanguage(v: String) = viewModelScope.launch { repo.setVoiceLanguage(v) }
+    fun setVoiceSystemDialog(v: Boolean) = viewModelScope.launch { repo.setVoiceSystemDialog(v) }
     fun setReminders(v: Boolean) = viewModelScope.launch { repo.setReminders(v) }
     fun setProfile(shop: String, owner: String) = viewModelScope.launch { repo.setProfile(shop, owner) }
 }
@@ -84,6 +98,10 @@ class SettingsViewModel @Inject constructor(private val repo: SettingsRepository
 fun MoreScreen(nav: NavHostController) {
     val items = listOf(
         Triple(Icons.Default.Mic, "Ovozli yordamchi", Routes.VOICE),
+        Triple(Icons.Default.CalendarMonth, "To'lov muddatlari (kalendar)", Routes.CALENDAR),
+        Triple(Icons.Default.PointOfSale, "Savdo tarixi", Routes.SALES),
+        Triple(Icons.Default.Inventory2, "Mahsulotlar", Routes.PRODUCTS),
+        Triple(Icons.Default.Warehouse, "Ombor", Routes.INVENTORY),
         Triple(Icons.Default.Sms, "SMS shablonlari", Routes.SMS_TEMPLATES),
         Triple(Icons.AutoMirrored.Filled.ListAlt, "SMS tarixi", Routes.SMS_LOGS),
         Triple(Icons.Default.Archive, "Arxiv va o'chirilgan mijozlar", Routes.ARCHIVE),
@@ -106,7 +124,7 @@ fun MoreScreen(nav: NavHostController) {
                 }
                 item {
                     Text(
-                        "Savdo, ombor, kassa, xarajatlar va hisobotlar keyingi bosqichlarda qo'shiladi.",
+                        "Kassa, xarajatlar, hisobotlar (PDF/Excel) va xodimlar keyingi bosqichlarda qo'shiladi.",
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp),
                     )
                 }
@@ -164,6 +182,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                             }
                         }
                         HorizontalDivider()
+                        ToggleRow(
+                            "Google ovoz oynasidan foydalanish",
+                            "Ilova ichidagi tanish ishlamasa yoqing (ba'zi Samsung va boshqa telefonlarda kerak)",
+                            s.voiceSystemDialog,
+                        ) { vm.setVoiceSystemDialog(it) }
+                        VoicePicker(vm, s)
                         ToggleRow("Ovozli javob", "Natijani ovoz bilan aytish (telefonda o'zbek yoki rus ovozi bo'lsa)", s.voiceReply) { vm.setVoiceReply(it) }
                         Text(
                             "Internetsiz ishlash uchun: Telefon sozlamalari → Google → Ovoz → Oflayn nutqni tanish → kerakli tilni yuklab oling. " +
@@ -225,7 +249,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Ovozli Qarz Daftar Pro", style = MaterialTheme.typography.headlineSmall)
                 Text("Versiya ${BuildConfig.VERSION_NAME}")
-                SectionTitle("1-bosqichda tayyor")
+                SectionTitle("Tayyor bo'limlar")
                 Text(
                     "• Mijozlar bazasi: guruhlar, arxiv, o'chirish/tiklash, qidiruv (ism va telefon)\n" +
                         "• Qarzlar: men berdim / men oldim, muddat, qisman to'lov, foizli (kunlik/oylik oddiy foiz), 7 ta holat\n" +
@@ -234,15 +258,55 @@ fun AboutScreen(onBack: () -> Unit) {
                         "• Kalendar va kunlik bildirishnomalar\n" +
                         "• Shifrlangan baza, PIN, barmoq izi, avtomatik qulflash, audit jurnali\n" +
                         "• Parolli shifrlangan zaxira va tiklash\n" +
-                        "• Telefon va planshet uchun moslashuvchan dizayn, yorug'/qorong'i rejim"
+                        "• Telefon va planshet uchun moslashuvchan dizayn, yorug'/qorong'i rejim\n" +
+                        "• 2-bosqich: savdo (naqd/karta/nasiya/aralash, chegirma), chek PDF, qaytarish, mahsulotlar, ombor (kirim/chiqim/inventarizatsiya), shtrix-kod skaneri"
                 )
                 SectionTitle("Keyingi bosqichlar")
                 Text(
-                    "• Savdo (POS), chek, PDF\n• Mahsulotlar, ombor, shtrix-kod/QR skaner\n• Kassalar va o'tkazmalar\n" +
+                    "• Kassalar va o'tkazmalar\n" +
                         "• Daromad/xarajat, budjet\n• Hisobotlar, PDF/Excel eksport\n• Xodimlar, rollar, bir nechta do'kon\n" +
                         "• To'lov jadvali (bo'lib to'lash), mijoz rasmlari va hujjatlari\n• Interfeysni rus tiliga tarjima"
                 )
             }
         }
+    }
+}
+
+
+@Composable
+private fun VoicePicker(vm: SettingsViewModel, s: AppSettings) {
+    val voices by vm.voices.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+    var rate by remember(s.ttsRate) { mutableStateOf(s.ttsRate.toFloat()) }
+    var pitch by remember(s.ttsPitch) { mutableStateOf(s.ttsPitch.toFloat()) }
+    val current = voices.firstOrNull { it.name == s.ttsVoice }
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Text("Javob ovozi", style = MaterialTheme.typography.titleMedium)
+        androidx.compose.foundation.layout.Box {
+            androidx.compose.material3.OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(current?.label ?: if (voices.isEmpty()) "Telefonda o'zbek/rus ovozi topilmadi" else "Standart ovoz")
+            }
+            androidx.compose.material3.DropdownMenu(open, { open = false }) {
+                androidx.compose.material3.DropdownMenuItem(text = { Text("Standart ovoz") }, onClick = { open = false; vm.setTts("", rate.toInt(), pitch.toInt()) })
+                voices.forEach { v ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(v.label) },
+                        onClick = { open = false; vm.setTts(v.name, rate.toInt(), pitch.toInt()); vm.testVoice(v.name, rate.toInt(), pitch.toInt()) },
+                    )
+                }
+            }
+        }
+        Text("Tezlik: ${rate.toInt()}%", fontSize = 13.sp)
+        androidx.compose.material3.Slider(rate, { rate = it }, valueRange = 60f..160f, steps = 9,
+            onValueChangeFinished = { vm.setTts(s.ttsVoice, rate.toInt(), pitch.toInt()) })
+        Text("Ohang: ${pitch.toInt()}%", fontSize = 13.sp)
+        androidx.compose.material3.Slider(pitch, { pitch = it }, valueRange = 60f..160f, steps = 9,
+            onValueChangeFinished = { vm.setTts(s.ttsVoice, rate.toInt(), pitch.toInt()) })
+        androidx.compose.material3.FilledTonalButton(onClick = { vm.testVoice(s.ttsVoice, rate.toInt(), pitch.toInt()) }) { Text("▶  Sinab eshitish") }
+        Text(
+            "Ko'proq ovoz kerak bo'lsa: telefon Sozlamalari → Tizim → Til va kiritish → Matnni nutqqa aylantirish → Google → ovoz ma'lumotlarini o'rnatish. " +
+                "Yumshoq ayol ovozi uchun ohangni 110–120% ga qo'ying.",
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

@@ -36,6 +36,11 @@ data class AppSettings(
     val remindersEnabled: Boolean = true,
     val lastBackupAt: Long = 0,
     val dashboardHidden: Set<String> = emptySet(),
+    val secureScreen: Boolean = true,
+    val voiceSystemDialog: Boolean = false,
+    val ttsVoice: String = "",
+    val ttsRate: Int = 100,
+    val ttsPitch: Int = 105,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -59,6 +64,11 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
         val lastBackup = longPreferencesKey("last_backup")
         val pinFails = intPreferencesKey("pin_fails")
         val lockUntil = longPreferencesKey("lock_until")
+        val secure = booleanPreferencesKey("secure_screen")
+        val voiceSystem = booleanPreferencesKey("voice_system_dialog")
+        val ttsVoice = stringPreferencesKey("tts_voice")
+        val ttsRate = intPreferencesKey("tts_rate")
+        val ttsPitch = intPreferencesKey("tts_pitch")
         val dashHidden = androidx.datastore.preferences.core.stringSetPreferencesKey("dash_hidden")
     }
 
@@ -76,6 +86,11 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
             remindersEnabled = p[K.reminders] ?: true,
             lastBackupAt = p[K.lastBackup] ?: 0,
             dashboardHidden = p[K.dashHidden] ?: emptySet(),
+            secureScreen = p[K.secure] ?: true,
+            voiceSystemDialog = p[K.voiceSystem] ?: false,
+            ttsVoice = p[K.ttsVoice] ?: "",
+            ttsRate = p[K.ttsRate] ?: 100,
+            ttsPitch = p[K.ttsPitch] ?: 105,
         )
     }
 
@@ -91,6 +106,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
     suspend fun setReminders(v: Boolean) = ds.edit { it[K.reminders] = v }
     suspend fun setBiometric(v: Boolean) = ds.edit { it[K.bio] = v }
     suspend fun setAutoLock(min: Int) = ds.edit { it[K.autoLock] = min }
+    suspend fun setTts(voice: String, rate: Int, pitch: Int) = ds.edit { it[K.ttsVoice] = voice; it[K.ttsRate] = rate; it[K.ttsPitch] = pitch }
+    suspend fun setVoiceSystemDialog(v: Boolean) = ds.edit { it[K.voiceSystem] = v }
+    suspend fun setSecureScreen(v: Boolean) = ds.edit { it[K.secure] = v }
     suspend fun setDashboardHidden(v: Set<String>) = ds.edit { it[K.dashHidden] = v }
     suspend fun setLastBackup(t: Long) = ds.edit { it[K.lastBackup] = t }
 

@@ -24,6 +24,7 @@ object AppModule {
         System.loadLibrary("sqlcipher")
         return Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
             .openHelperFactory(SupportOpenHelperFactory(DatabaseKey.passphrase(context)))
+            .addMigrations(AppDatabase.MIGRATION_1_2)
             .build()
     }
 
@@ -32,6 +33,8 @@ object AppModule {
     @Provides fun smsDao(db: AppDatabase) = db.sms()
     @Provides fun auditDao(db: AppDatabase) = db.audit()
     @Provides fun voiceDao(db: AppDatabase) = db.voice()
+    @Provides fun catalogDao(db: AppDatabase) = db.catalog()
+    @Provides fun salesDao(db: AppDatabase) = db.sales()
 
     /** Ovozni tanish moduli almashtiriladigan: boshqa dvigatel uchun shu yerni o'zgartiring. */
     @Provides

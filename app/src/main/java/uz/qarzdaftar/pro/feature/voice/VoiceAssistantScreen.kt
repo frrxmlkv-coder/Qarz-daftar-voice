@@ -51,6 +51,9 @@ private val examples = listOf(
     "Eng ko'p qarzdor beshta mijozni ko'rsat",
     "Ertaga to'lashi kerak bo'lganlarni ko'rsat",
     "Muddati o'tgan qarzlarni ko'rsat",
+    "10 dona non sotildi, bittasi 5 ming so'm",
+    "Bugun 2 million so'mlik savdo qildim",
+    "Bugungi foydamni hisobla",
     "Алиеву 300 тысяч в долг",
 )
 
