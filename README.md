@@ -26,29 +26,16 @@ Do'kon egalari va tadbirkorlar uchun Android moliyaviy daftar. Kotlin, Jetpack C
 - «Ertaga to'lashi kerak bo'lganlarni ko'rsat»
 - «Алиеву 300 тысяч в долг»
 
-## 2-bosqich — tayyor
-| Bo'lim | Imkoniyatlar |
-|---|---|
-| Savdo (POS) | Mahsulot tanlash yoki shtrix-kod skaneri, kg/litr uchun kasr miqdor, chegirma, naqd / karta / nasiya / aralash to'lov. Nasiya qismi mijoz qarziga avtomatik qo'shiladi. Hammasi bitta tranzaksiyada |
-| Chek | Chek ko'rinishi, PDF (80 mm) yaratish va ulashish |
-| Qaytarish | Qisman qaytarish, chegirma ulushi hisobga olinadi, naqd yoki nasiyadan ayirish, tovar omborga qaytadi |
-| Mahsulotlar | Nomi, shtrix-kod, kategoriya, birlik, tannarx/sotuv narxi, ustama, minimal qoldiq, yetkazib beruvchi, yaroqlilik muddati, arxiv |
-| Ombor | Kirim (o'rtacha tannarx), chiqim, inventarizatsiya, harakatlar tarixi va qoldiqni tarix bo'yicha tekshirish, kam qolgan/tugagan/muddati yaqin ro'yxatlari, ombor qiymati |
-| Hisobot | Savdo tarixi: bugun/kecha/7/30 kun, sof savdo, foyda, naqd/karta/nasiya, qaytarishlar |
-| Ovoz | «10 dona non sotildi, bittasi 5 ming so'm», «Bugun 2 million so'mlik savdo qildim», «Bugungi foydamni hisobla» |
-| Kirish ekrani | Professional PIN ekrani: salomlashish, animatsiya, vibratsiya, barmoq izi, bloklash taymeri, oson PIN'lardan himoya, skrinshotdan himoya |
-| Ovoz sozlamalari | Google ovoz xizmatiga to'g'ridan-to'g'ri ulanish (Samsung va boshqalarda o'zbek tili muammosi hal qilingan), javob ovozini, tezlik va ohangni tanlash |
-| Avtomatik SMS | Sozlamada yoqilsa: bir tugma bilan yuborish, har kuni 09:00 da muddati o'tgan/yaqin qarzdorlarga eslatma (kuniga ≤25 ta, takrorlanishdan himoya) |
+## Qo'shimcha imkoniyatlar
+- Professional PIN ekrani: salomlashish, animatsiya, vibratsiya, barmoq izi, bloklash taymeri, oson PIN'lardan himoya, skrinshotdan himoya
+- Ovoz: Google ovoz xizmatiga to'g'ridan-to'g'ri ulanish (o'zbek tili muammosi hal qilingan), javob ovozi, tezlik va ohangni tanlash
+- Avtomatik SMS: bir tugma bilan yuborish va har kuni 09:00 da muddati o'tgan/yaqin qarzdorlarga eslatma (kuniga ≤25 ta, takrorlanishdan himoya)
 
-Baza 1→2 versiyaga ma'lumot yo'qotmasdan ko'chiriladi (migratsiya Room sxemasiga test bilan tekshiriladi).
-
-## Keyingi bosqichlar
-Kassalar · daromad/xarajat, budjet · hisobotlar va PDF/Excel eksport · xodimlar, rollar, bir nechta do'kon · to'lov jadvali (bo'lib to'lash) · mijoz rasmlari/hujjatlari · interfeysni ruschaga tarjima.
+Ilova faqat qarz daftari sifatida ishlaydi (savdo/ombor bo'limlari yo'q).
 
 ## Cheklovlar va tashqi sozlash talab qiladiganlar
 - **Ovozni tanish** telefondagi Google nutq xizmatidan foydalanadi. O'zbek tili uchun oflayn paket bo'lmasa, internet kerak. Boshqa barcha funksiyalar internetsiz ishlaydi. Dvigatel `SpeechEngine` interfeysi orqali almashtiriladi.
 - **SMS:** standart rejimda SMS ilovasi ochiladi. «Avtomatik yuborish» SEND_SMS ruxsatini talab qiladi — APK orqali o'rnatishda ishlaydi, Google Play'ga chiqarishda esa Google'dan alohida ruxsat (deklaratsiya) olish kerak.
-- **Shtrix-kod skaneri** Google Play xizmatlari orqali ishlaydi; birinchi ishga tushishda modul yuklanadi (internet kerak).
 - **Ovozli javob** telefonda o'zbek yoki rus TTS ovozi o'rnatilgan bo'lsa ishlaydi.
 - **Imzo:** `app/qarzdaftar-test.jks` faqat sinov uchun. Google Play'ga chiqarishdan oldin o'z maxfiy kalitingizni yarating.
 
@@ -70,4 +57,4 @@ uz.qarzdaftar.pro
 ├── navigation/    AppShell (telefon/planshet), marshrutlar
 └── feature/       dashboard, customers, debts, calendar, voice, sms, security, backup, settings, onboarding
 ```
-Testlar: `app/src/test` — VoiceParserTest, DebtCalculatorTest, SaleMathTest, MigrationSchemaTest.
+Testlar: `app/src/test` — VoiceParserTest, DebtCalculatorTest, MigrationSchemaTest.

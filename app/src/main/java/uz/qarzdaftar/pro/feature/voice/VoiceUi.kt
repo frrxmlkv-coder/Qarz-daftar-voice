@@ -118,7 +118,6 @@ fun VoiceSheetHost(vm: VoiceViewModel, nav: NavHostController) {
                     onText = { vm.submitText(it) },
                 )
                 is VoiceUi.Confirm -> ConfirmView(s, vm)
-                is VoiceUi.ConfirmSale -> ConfirmSaleView(s, vm)
                 is VoiceUi.Answer -> AnswerView(s, onOpen = { r -> vm.dismiss(); nav.navigate(r) }, onClose = { vm.dismiss() }, onAgain = { vm.startListening() })
                 is VoiceUi.Done -> DoneView(s, onOpen = { r -> vm.dismiss(); nav.navigate(r) }, onClose = { vm.dismiss() }, onAgain = { vm.startListening() })
                 VoiceUi.Hidden -> Unit
@@ -300,46 +299,3 @@ private fun DoneView(s: VoiceUi.Done, onOpen: (String) -> Unit, onClose: () -> U
     }
 }
 
-
-@Composable
-private fun ConfirmSaleView(s: VoiceUi.ConfirmSale, vm: VoiceViewModel) {
-    val d = s.draft
-    val fin = AppColors.finance
-    Text("Savdoni tasdiqlang", style = MaterialTheme.typography.titleLarge)
-    Text("«${d.heard}»", fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Spacer(Modifier.height(10.dp))
-    OutlinedTextField(
-        d.productName, { v -> vm.updateSale { it.copy(productName = v, productId = null, stockMilli = null) } }, label = { Text("Mahsulot") },
-        singleLine = true, modifier = Modifier.fillMaxWidth(),
-        supportingText = {
-            Text(if (d.productId != null) "Katalogdan · omborda ${d.stockMilli?.let { uz.qarzdaftar.pro.domain.SaleMath.formatQty(it, d.unit) } ?: "?"}"
-            else "Katalogda yo'q — ombor hisobiga kirmaydi")
-        },
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(d.qtyText, { v -> vm.updateSale { it.copy(qtyText = v) } }, label = { Text("Miqdor, ${d.unit.label}") },
-            singleLine = true, modifier = Modifier.weight(1f))
-        AmountField(d.priceText, { v -> vm.updateSale { it.copy(priceText = v) } }, label = "Narx", modifier = Modifier.weight(1.3f))
-    }
-    val qty = uz.qarzdaftar.pro.domain.SaleMath.parseQty(d.qtyText, d.unit)
-    val price = Money.parse(d.priceText)
-    if (qty != null && price != null) Text("Jami: ${Money.format(uz.qarzdaftar.pro.domain.SaleMath.lineTotal(price, qty))}", fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(6.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(uz.qarzdaftar.pro.feature.sales.PayMode.CASH, uz.qarzdaftar.pro.feature.sales.PayMode.CARD, uz.qarzdaftar.pro.feature.sales.PayMode.DEBT).forEach { m ->
-            FilterChip(d.payMode == m, { vm.updateSale { it.copy(payMode = m) } }, label = { Text(m.label) })
-        }
-    }
-    if (d.payMode == uz.qarzdaftar.pro.feature.sales.PayMode.DEBT) {
-        OutlinedTextField(d.customerName, { v -> vm.updateSale { it.copy(customerName = v) } }, label = { Text("Mijoz (nasiya)") },
-            singleLine = true, modifier = Modifier.fillMaxWidth())
-    }
-    s.error?.let { Spacer(Modifier.height(8.dp)); Text(it, color = fin.negative, fontWeight = FontWeight.SemiBold) }
-    Spacer(Modifier.height(14.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { vm.dismiss() }, modifier = Modifier.weight(1f)) { Text("Bekor") }
-        Button(onClick = { vm.confirmSale() }, enabled = !s.saving, modifier = Modifier.weight(1.5f)) {
-            if (s.saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Sotish")
-        }
-    }
-}

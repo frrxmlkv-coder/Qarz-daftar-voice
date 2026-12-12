@@ -23,10 +23,6 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sms
@@ -100,10 +96,6 @@ class SettingsViewModel @Inject constructor(
 fun MoreScreen(nav: NavHostController) {
     val items = listOf(
         Triple(Icons.Default.Mic, "Ovozli yordamchi", Routes.VOICE),
-        Triple(Icons.Default.CalendarMonth, "To'lov muddatlari (kalendar)", Routes.CALENDAR),
-        Triple(Icons.Default.PointOfSale, "Savdo tarixi", Routes.SALES),
-        Triple(Icons.Default.Inventory2, "Mahsulotlar", Routes.PRODUCTS),
-        Triple(Icons.Default.Warehouse, "Ombor", Routes.INVENTORY),
         Triple(Icons.Default.Sms, "SMS shablonlari", Routes.SMS_TEMPLATES),
         Triple(Icons.AutoMirrored.Filled.ListAlt, "SMS tarixi", Routes.SMS_LOGS),
         Triple(Icons.Default.Archive, "Arxiv va o'chirilgan mijozlar", Routes.ARCHIVE),
@@ -123,12 +115,6 @@ fun MoreScreen(nav: NavHostController) {
                             if (i < items.lastIndex) HorizontalDivider()
                         }
                     }
-                }
-                item {
-                    Text(
-                        "Kassa, xarajatlar, hisobotlar (PDF/Excel) va xodimlar keyingi bosqichlarda qo'shiladi.",
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp),
-                    )
                 }
             }
         }
@@ -264,7 +250,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         "• Shifrlangan baza, PIN, barmoq izi, avtomatik qulflash, audit jurnali\n" +
                         "• Parolli shifrlangan zaxira va tiklash\n" +
                         "• Telefon va planshet uchun moslashuvchan dizayn, yorug'/qorong'i rejim\n" +
-                        "• 2-bosqich: savdo (naqd/karta/nasiya/aralash, chegirma), chek PDF, qaytarish, mahsulotlar, ombor (kirim/chiqim/inventarizatsiya), shtrix-kod skaneri"
+                        "• Professional PIN ekrani, ovoz tanlash, avtomatik SMS eslatmalar"
                 )
                 SectionTitle("Keyingi bosqichlar")
                 Text(

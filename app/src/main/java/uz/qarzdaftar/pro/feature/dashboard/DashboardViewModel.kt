@@ -20,8 +20,6 @@ import uz.qarzdaftar.pro.domain.model.DebtStatus
 import javax.inject.Inject
 
 enum class DashCard(val label: String) {
-    SALES("Bugungi savdo va foyda"),
-    STOCK("Ombor qiymati"),
     RECEIVABLE("Mijozlardan olinadigan qarz"),
     PAYABLE("Boshqalarga to'lanadigan qarz"),
     OVERDUE("Muddati o'tgan qarzlar"),
@@ -50,30 +48,18 @@ data class DashboardState(
     val monthCollected: List<BarPoint> = emptyList(),
     val top: List<CustomerSummary> = emptyList(),
     val hidden: Set<String> = emptySet(),
-    val todaySales: Long = 0,
-    val todayProfit: Long = 0,
-    val todayChecks: Int = 0,
-    val stockValue: Long = 0,
-    val lowStock: Int = 0,
+
     val isEmpty: Boolean = true,
 )
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     debts: DebtRepository,
-    commerce: uz.qarzdaftar.pro.data.CommerceRepository,
     private val settings: SettingsRepository,
 ) : ViewModel() {
 
-    val state: StateFlow<DashboardState> = combine(debts.ledger, settings.settings, commerce.saleSummaries, commerce.products) { l, s, sales, products ->
-        val today = Dates.today()
-        val todays = sales.filter { Dates.toLocalDate(it.sale.createdAt) == today }
-        val active = products.filter { !it.product.archived }
-        build(l).copy(
-            shopName = s.shopName, hidden = s.dashboardHidden, loading = false,
-            todaySales = todays.sumOf { it.netTotal }, todayProfit = todays.sumOf { it.profit }, todayChecks = todays.size,
-            stockValue = active.sumOf { it.stockValue }, lowStock = active.count { it.lowStock || it.product.stockMilli <= 0 },
-        )
+    val state: StateFlow<DashboardState> = combine(debts.ledger, settings.settings) { l, s ->
+        build(l).copy(shopName = s.shopName, hidden = s.dashboardHidden, loading = false)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardState())
 
     fun setHidden(hidden: Set<String>) = viewModelScope.launch { settings.setDashboardHidden(hidden) }

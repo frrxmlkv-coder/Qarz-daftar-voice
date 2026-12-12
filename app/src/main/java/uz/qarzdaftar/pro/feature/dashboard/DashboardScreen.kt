@@ -24,8 +24,6 @@ import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -105,14 +103,6 @@ fun DashboardScreen(nav: NavHostController) {
                 }
 
                 val cards = buildList<@Composable (Modifier) -> Unit> {
-                    if (DashCard.SALES.name !in s.hidden) add { m ->
-                        StatCard("Bugungi savdo", Money.short(s.todaySales), Icons.Default.PointOfSale, fin.info, m,
-                            "${s.todayChecks} chek · foyda ${Money.short(s.todayProfit)}", onClick = { nav.navigate(Routes.SALES) })
-                    }
-                    if (DashCard.STOCK.name !in s.hidden) add { m ->
-                        StatCard("Ombor qiymati", Money.short(s.stockValue), Icons.Default.Warehouse, fin.warning, m,
-                            if (s.lowStock > 0) "${s.lowStock} ta kam/tugagan" else "tannarxda", onClick = { nav.navigate(Routes.INVENTORY) })
-                    }
                     if (DashCard.RECEIVABLE.name !in s.hidden) add { m ->
                         StatCard("Mijozlardan olinadigan", Money.short(s.receivable), Icons.AutoMirrored.Filled.CallReceived, fin.positive, m,
                             "${s.receivableCount} ta mijoz", onClick = { nav.navigate(Routes.debts("GIVEN")) })
