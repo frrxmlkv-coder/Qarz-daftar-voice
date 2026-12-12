@@ -32,7 +32,8 @@ class SaleMathTest {
     }
 
     @Test fun rounding() {
-        assertEquals(3_333L, SaleMath.lineTotal(10_000, 333)) // 0,333 kg
+        assertEquals(3_330L, SaleMath.lineTotal(10_000, 333)) // 0,333 kg
+        assertEquals(1L, SaleMath.lineTotal(3, 333)) // 0,999 → 1 (yarimdan yuqoriga)
         assertEquals(0L, SaleMath.discountShare(1_000, 0, 500))
     }
 }
