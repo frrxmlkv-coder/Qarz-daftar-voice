@@ -1,43 +1,56 @@
-# Qarz Daftar — ovozli qarz daftari
+# Ovozli Qarz Daftar Pro
 
-Do'konlar uchun Android ilova: mijozlar qarzini **ovoz bilan** yozib boradi.
-Kotlin + Jetpack Compose + Room. Internet kerak emas (ovozni tanish uchun telefondagi Google xizmati ishlatiladi).
+Do'kon egalari va tadbirkorlar uchun Android moliyaviy daftar. Kotlin, Jetpack Compose, Material 3, Clean Architecture + MVVM, Hilt, Room (SQLCipher bilan shifrlangan). Offline-first.
 
-## Imkoniyatlar
-- 🎤 **Ovozli buyruqlar** (o'zbekcha, lotin va kirill):
-  - «Alisherga 50 ming qarz yoz» → qarz
-  - «Dilnoza opa bir yarim million oldi» → qarz
-  - «Alisher 20 ming to'ladi» / «Sardordan 100 ming oldim» → to'lov
-  - «Alisherning qarzi qancha?» → javobni aytadi va mijozni ochadi
-- Saqlashdan oldin tasdiqlash oynasi: ism, summa, turini tuzatish mumkin
-- Mavjud mijozni qo'shimchalar bilan ham taniydi («Alisherga», «Alisherdan», «Alisherning»)
-- Yangi ism aytilsa — mijoz avtomatik qo'shiladi
-- Jami qarz, qarzdorlar soni, qidiruv
-- Mijoz sahifasi: tarix, qo'lda qarz/to'lov qo'shish, tezkor summalar (10k, 50k…)
-- Qo'ng'iroq, SMS eslatma, hisobotni ulashish
-- Yozuvni o'chirish (bosib turish) va «Qaytarish»
-- Ovozli javob (telefonda o'zbek yoki rus TTS bo'lsa)
-- Qorong'i rejim
+## 1-bosqich — tayyor
+| Bo'lim | Imkoniyatlar |
+|---|---|
+| Ovozli boshqaruv | O'zbekcha (lotin/kirill) va ruscha. Summa, ism, sana, muddat, operatsiya turini aniqlash. Har pul operatsiyasi tasdiqlash oynasidan o'tadi. Bir xil ismli mijozlarni tanlash. Takroriy bajarilishdan himoya. Ovozli javob. Ovoz ishlamasa matn bilan kiritish. |
+| Mijozlar | Qo'shish, tahrirlash, guruhlar, qidiruv (ism va telefon), filtr/saralash, arxiv, o'chirish va tiklash, moliyaviy tarix |
+| Qarzlar | Men berdim / men oldim, sana, qaytarish muddati, foizsiz yoki foizli (kunlik/oylik oddiy foiz, avval foiz yopiladi), qisman to'lov, bir nechta qarzga to'lovni taqsimlash, 7 ta holat, bekor qilish (o'chirilmaydi) |
+| Bosh sahifa | Olinadigan/to'lanadigan qarz, muddati o'tganlar, bugungi tushum, yaqin to'lovlar, 7 kunlik va 6 oylik grafiklar, eng katta qarzdorlar. Kartochkalarni sozlash mumkin |
+| Kalendar | Oylik kalendar, kun bo'yicha to'lovlar, muddati o'tganlar. Har kuni 09:00 da bildirishnoma (WorkManager) |
+| SMS | 5 ta tahrirlanadigan shablon, har mijoz uchun yoqish/o'chirish, yuborish tarixi, 24 soatlik takror ogohlantirish |
+| Xavfsizlik | SQLCipher AES-256 baza (kalit Android Keystore'da), PIN (PBKDF2), barmoq izi, avtomatik qulflash, xato urinishlarda bloklash, audit jurnali |
+| Zaxira | Parol bilan shifrlangan (AES-256-GCM) zaxira fayli va tiklash |
+| Dizayn | To'q ko'k / yashil / qizil / moviy, yorug' va qorong'i rejim. Telefonda pastki menyu, planshetda chap panel |
 
-## APK olish (kompyutersiz)
-1. Shu papkadagi hamma faylni GitHub repozitoriyaga yuklang.
-2. **Actions** bo'limida «APK yig'ish» avtomatik ishga tushadi (~5 daqiqa).
-3. Tugagach, pastdagi **Artifacts → QarzDaftar-APK** ni yuklab oling va `app-debug.apk` ni telefonga o'rnating.
+### Ovozli buyruq namunalari
+- «Aliyev Aliga 500 ming so'm qarz yoz»
+- «Valiyevdan 200 ming so'm qarz oldim»
+- «Akmal bugun 100 ming so'm to'ladi»
+- «Sardorga 1 million qarz, 10 kunga» (muddat bilan)
+- «Valiyevga 100 ming qarzimni qaytardim»
+- «Aliyevning qancha qarzi qoldi?»
+- «Eng ko'p qarzdor beshta mijozni ko'rsat»
+- «Ertaga to'lashi kerak bo'lganlarni ko'rsat»
+- «Алиеву 300 тысяч в долг»
 
-## Android Studio'da
-Papkani oching → Gradle sinxronlanadi → ▶ Run.
+## Keyingi bosqichlar
+Savdo (POS) va chek PDF · mahsulot/ombor, shtrix-kod · kassalar · daromad/xarajat, budjet · hisobotlar va PDF/Excel eksport · xodimlar, rollar, bir nechta do'kon · to'lov jadvali (bo'lib to'lash) · mijoz rasmlari/hujjatlari · interfeysni ruschaga tarjima.
 
-## Tuzilishi
+## Cheklovlar va tashqi sozlash talab qiladiganlar
+- **Ovozni tanish** telefondagi Google nutq xizmatidan foydalanadi. O'zbek tili uchun oflayn paket bo'lmasa, internet kerak. Boshqa barcha funksiyalar internetsiz ishlaydi. Dvigatel `SpeechEngine` interfeysi orqali almashtiriladi.
+- **SMS** Google Play siyosati tufayli to'g'ridan-to'g'ri yuborilmaydi: matn tayyorlanadi va standart SMS ilovasi ochiladi.
+- **Ovozli javob** telefonda o'zbek yoki rus TTS ovozi o'rnatilgan bo'lsa ishlaydi.
+- **Imzo:** `app/qarzdaftar-test.jks` faqat sinov uchun. Google Play'ga chiqarishdan oldin o'z maxfiy kalitingizni yarating.
+
+## APK olish
+GitHub → **Actions** → oxirgi «APK yig'ish» → **Artifacts → QarzDaftarPro-APK**. Telefonga `app-debug.apk` yoki `app-release.apk` ni o'rnating.
+
+Release APK'ni lokal yig'ish: `./gradlew assembleRelease` (natija: `app/build/outputs/apk/release/`).
+
+## Tuzilishi (Clean Architecture, bitta modul, paketlarga bo'lingan)
 ```
-app/src/main/java/uz/qarzdaftar/voice/
-├── MainActivity.kt          ekranlar, ovozni ishga tushirish
-├── data/                    Room: mijozlar, yozuvlar, qoldiq hisobi
-├── voice/VoiceParser.kt     o'zbekcha buyruq + son tahlilchisi
-├── voice/Speech.kt          ovoz tanish va ovozli javob
-└── ui/                      bosh sahifa, mijoz sahifasi, oynalar
+uz.qarzdaftar.pro
+├── core/          pul (Long, so'm), sanalar, idempotentlik kaliti
+├── database/      Room entity, DAO, SQLCipher kaliti
+├── domain/        DebtCalculator (foiz va holatlar), use case'lar
+├── data/          repository'lar: mijoz, qarz, SMS, sozlamalar, zaxira, audit
+├── di/            Hilt modullari
+├── voice/         VoiceParser, SpeechEngine, Speaker
+├── design/        tema va umumiy komponentlar
+├── navigation/    AppShell (telefon/planshet), marshrutlar
+└── feature/       dashboard, customers, debts, calendar, voice, sms, security, backup, settings, onboarding
 ```
-Ovoz tahlilchisi testlari: `app/src/test/.../VoiceParserTest.kt`.
-
-## Eslatma
-Ovozni tanish uchun telefonda **Google** ilovasi va o'zbek tili kerak
-(Sozlamalar → Google → Ovoz → Til → O'zbek).
+Testlar: `app/src/test` — VoiceParserTest (35) va DebtCalculatorTest (11).
