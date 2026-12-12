@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.QarzDaftar" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#0F5132</item>
+        <item name="android:windowBackground">#F4F6F5</item>
+    </style>
+    <color name="ic_launcher_background">#0F7A4D</color>
+</resources>
