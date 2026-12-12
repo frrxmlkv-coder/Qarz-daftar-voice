@@ -31,6 +31,11 @@ Do'kon egalari va tadbirkorlar uchun Android moliyaviy daftar. Kotlin, Jetpack C
 - Ovoz: Google ovoz xizmatiga to'g'ridan-to'g'ri ulanish (o'zbek tili muammosi hal qilingan), javob ovozi, tezlik va ohangni tanlash
 - Avtomatik SMS: bir tugma bilan yuborish va har kuni 09:00 da muddati o'tgan/yaqin qarzdorlarga eslatma (kuniga ≤25 ta, takrorlanishdan himoya)
 
+- Kalkulyator: katta tugmalar, foiz (200 000 + 10%), dollarga aylantirish, natijani bir tugma bilan qarz qilib yozish
+- Valyuta kursi: Markaziy bank (cbu.uz) rasmiy kursi — USD, EUR, RUB, KZT, CNY; so'm ↔ dollar konvertori; o'z (bozor) kursingiz. Internet bo'lmasa oxirgi kurs ko'rsatiladi
+
+Pastki menyu: Bosh sahifa · Qarzdorlar · Kalkulyator · Kurs · Ko'proq (Qarzlar va Muddatlar — Ko'proq ichida va bosh sahifada).
+
 Ilova faqat qarz daftari sifatida ishlaydi (savdo/ombor bo'limlari yo'q).
 
 ## Cheklovlar va tashqi sozlash talab qiladiganlar
@@ -57,4 +62,4 @@ uz.qarzdaftar.pro
 ├── navigation/    AppShell (telefon/planshet), marshrutlar
 └── feature/       dashboard, customers, debts, calendar, voice, sms, security, backup, settings, onboarding
 ```
-Testlar: `app/src/test` — VoiceParserTest, DebtCalculatorTest, MigrationSchemaTest.
+Testlar: `app/src/test` — VoiceParserTest, DebtCalculatorTest, CalcTest, MigrationSchemaTest.

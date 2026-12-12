@@ -65,6 +65,7 @@ fun DebtsScreen(nav: NavHostController) {
 
     ScreenScaffold(
         "Qarzlar",
+        onBack = if (nav.previousBackStackEntry != null) ({ nav.popBackStack() }) else null,
         actions = { IconButton(onClick = { nav.navigate(Routes.newDebt(direction = dir.name)) }) { Icon(Icons.Default.Add, "Yangi qarz") } },
     ) { padding ->
         ScreenBox {

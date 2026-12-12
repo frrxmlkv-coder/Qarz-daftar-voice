@@ -85,7 +85,7 @@ fun CalendarScreen(nav: NavHostController) {
     val fin = AppColors.finance
     val dayList: List<DebtState> = byDay[selected].orEmpty()
 
-    ScreenScaffold("To'lov muddatlari") { padding ->
+    ScreenScaffold("To'lov muddatlari", onBack = if (nav.previousBackStackEntry != null) ({ nav.popBackStack() }) else null) { padding ->
         ScreenBox {
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding),

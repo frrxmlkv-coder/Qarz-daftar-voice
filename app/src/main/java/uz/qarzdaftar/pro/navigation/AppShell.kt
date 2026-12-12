@@ -13,6 +13,8 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -86,7 +88,10 @@ object Routes {
     fun customerEdit(id: Long = 0) = "customer_edit/$id"
     fun debt(id: Long) = "debt/$id"
     fun debtCreated(id: Long) = "debt/$id?new=true"
-    fun newDebt(customerId: Long = 0, direction: String = "GIVEN") = "debt_new?customerId=$customerId&direction=$direction"
+    fun newDebt(customerId: Long = 0, direction: String = "GIVEN", amount: Long = 0) =
+        "debt_new?customerId=$customerId&direction=$direction&amount=$amount"
+    const val CALCULATOR = "calculator"
+    const val RATES = "rates"
     fun debts(filter: String) = "debts?filter=$filter"
 }
 
@@ -98,8 +103,8 @@ private data class TopItem(val route: String, val label: String, val icon: Image
 private val topItems = listOf(
     TopItem(Routes.DASHBOARD, "Bosh sahifa", Icons.Default.Dashboard),
     TopItem(Routes.CUSTOMERS, "Qarzdorlar", Icons.Default.Groups),
-    TopItem(Routes.DEBTS, "Qarzlar", Icons.AutoMirrored.Filled.ReceiptLong),
-    TopItem(Routes.CALENDAR, "Muddatlar", Icons.Default.CalendarMonth),
+    TopItem(Routes.CALCULATOR, "Kalkulyator", Icons.Default.Calculate),
+    TopItem(Routes.RATES, "Kurs", Icons.Default.CurrencyExchange),
     TopItem(Routes.MORE, "Ko'proq", Icons.Default.MoreHoriz),
 )
 
@@ -117,7 +122,7 @@ fun AppShell(openRequest: String?, onOpenHandled: () -> Unit) {
         if (openRequest == "calendar") { navigateTop(nav, Routes.CALENDAR); onOpenHandled() }
     }
 
-    val showMic = route != Routes.VOICE && !route.startsWith("customer_edit") && !route.startsWith("debt_new")
+    val showMic = route != Routes.VOICE && route != Routes.CALCULATOR && !route.startsWith("customer_edit") && !route.startsWith("debt_new")
 
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
         Row(Modifier.fillMaxSize()) {
@@ -205,6 +210,8 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.ABOUT) { AboutScreen(back) }
         composable(Routes.AUDIT) { AuditScreen(back) }
         composable(Routes.ARCHIVE) { ArchiveScreen(nav) }
+        composable(Routes.CALCULATOR) { uz.qarzdaftar.pro.feature.tools.CalculatorScreen(nav) }
+        composable(Routes.RATES) { uz.qarzdaftar.pro.feature.tools.RatesScreen() }
         composable("customer/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerDetailScreen(nav) }
         composable("customer_edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerEditScreen(nav) }
         composable(
@@ -215,10 +222,11 @@ private fun AppNavHost(nav: NavHostController) {
             ),
         ) { DebtDetailScreen(nav) }
         composable(
-            "debt_new?customerId={customerId}&direction={direction}",
+            "debt_new?customerId={customerId}&direction={direction}&amount={amount}",
             arguments = listOf(
                 navArgument("customerId") { type = NavType.LongType; defaultValue = 0L },
                 navArgument("direction") { type = NavType.StringType; defaultValue = "GIVEN" },
+                navArgument("amount") { type = NavType.LongType; defaultValue = 0L },
             ),
         ) { NewDebtScreen(nav) }
     }

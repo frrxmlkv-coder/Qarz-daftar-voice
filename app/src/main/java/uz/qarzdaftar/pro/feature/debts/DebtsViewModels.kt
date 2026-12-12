@@ -94,7 +94,10 @@ class NewDebtViewModel @Inject constructor(
 ) : ViewModel() {
     private val requestId = newRequestId()
     val form = MutableStateFlow(
-        NewDebtForm(direction = if (handle.get<String>("direction") == "TAKEN") DebtDirection.TAKEN else DebtDirection.GIVEN)
+        NewDebtForm(
+            direction = if (handle.get<String>("direction") == "TAKEN") DebtDirection.TAKEN else DebtDirection.GIVEN,
+            amountText = (handle.get<Long>("amount") ?: 0L).let { if (it > 0) Money.format(it, false) else "" },
+        )
     )
     val customerList = debts.ledger.map { l -> l.customers.filter { !it.customer.archived } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
