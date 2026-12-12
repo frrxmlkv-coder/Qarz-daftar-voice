@@ -4,6 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
+    id("androidx.room")
 }
 
 android {
@@ -56,7 +57,11 @@ android {
 
 ksp {
     arg("room.generateKotlin", "true")
-    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+room {
+    // Baza sxemasi tarixi (migratsiyalarni tekshirish uchun)
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
