@@ -146,7 +146,7 @@ fun PinScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth()) {
                 Spacer(Modifier.height(24.dp))
-                if (header != null) header() else AppEmblem(if (lockedSeconds > 0) Icons.Outlined.LockClock else Icons.Outlined.Lock)
+                if (header != null) header() else if (lockedSeconds > 0) AppEmblem(Icons.Outlined.LockClock) else AppLogo()
                 Spacer(Modifier.height(22.dp))
                 Text(title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 if (subtitle != null) {
@@ -192,6 +192,22 @@ fun PinScreen(
                 Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) { footer?.invoke() }
             }
         }
+    }
+}
+
+/** Ilova logotipi (ikonka bilan bir xil). */
+@Composable
+fun AppLogo(size: androidx.compose.ui.unit.Dp = 96.dp) {
+    Box(
+        Modifier.size(size).clip(CircleShape)
+            .background(Brush.linearGradient(listOf(Color(0xFF0B1630), Color(0xFF1B2B55))))
+            .border(BorderStroke(2.dp, Color.White.copy(alpha = 0.18f)), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(uz.qarzdaftar.pro.R.drawable.ic_launcher_foreground), null,
+            modifier = Modifier.size(size * 1.5f),
+        )
     }
 }
 

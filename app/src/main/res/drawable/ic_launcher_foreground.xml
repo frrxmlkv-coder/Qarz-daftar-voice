@@ -1,10 +1,26 @@
+<!-- Qarz Daftar Pro logotipi: daftar va oltin "so'm" tangasi (xavfsiz zona ichida, 0.88 masshtab) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M37,31h28a6,6 0,0 1,6 6v34a6,6 0,0 1,-6 6h-28z"/>
-    <path android:fillColor="#4FC3F7" android:pathData="M37,31h5v46h-5z"/>
-    <path android:fillColor="#0B2545" android:pathData="M56,40a5,5 0,0 1,5 5v9a5,5 0,0 1,-10 0v-9a5,5 0,0 1,5 -5z"/>
-    <path android:fillColor="#0B2545" android:pathData="M47,53h2.5a6.5,6.5 0,0 0,13 0h2.5a9,9 0,0 1,-7.75 8.9v4.1h-2.5v-4.1a9,9 0,0 1,-7.75 -8.9z"/>
-    <path android:fillColor="#2E7D32" android:pathData="M66,64m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M65,60h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.88" android:scaleY="0.88" android:translateX="1" android:translateY="-1">
+        <!-- daftar varag'i -->
+        <path android:fillColor="#F5FFFFFF"
+            android:pathData="M36,30h24a6,6 0,0 1,6 6v34a6,6 0,0 1,-6 6h-24a6,6 0,0 1,-6 -6v-34a6,6 0,0 1,6 -6z" />
+        <path android:fillColor="#FF94A3B8" android:pathData="M37.75,40h18.5a1.75,1.75 0,0 1,0 3.5h-18.5a1.75,1.75 0,0 1,0 -3.5z" />
+        <path android:fillColor="#FF94A3B8" android:pathData="M37.75,48h12.5a1.75,1.75 0,0 1,0 3.5h-12.5a1.75,1.75 0,0 1,0 -3.5z" />
+        <path android:fillColor="#FF94A3B8" android:pathData="M37.75,56h6.5a1.75,1.75 0,0 1,0 3.5h-6.5a1.75,1.75 0,0 1,0 -3.5z" />
+        <!-- oltin tanga -->
+        <path android:pathData="M68,51a15,15 0,1 1,0 30a15,15 0,1 1,0 -30z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="68" android:startY="51" android:endX="68" android:endY="81"
+                    android:startColor="#FFFDE68A" android:endColor="#FFD97706" />
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#D9FFF7D6" android:strokeWidth="1.5"
+            android:pathData="M68,54.5a11.5,11.5 0,1 1,0 23a11.5,11.5 0,1 1,0 -23z" />
+        <!-- "S" (so'm) -->
+        <path android:strokeColor="#FF7C2D12" android:strokeWidth="3.2" android:strokeLineCap="round"
+            android:pathData="M73,60.5C71.5,58.6 69.6,58 67.6,58C64.6,58 62.6,59.7 62.6,62C62.6,64.6 65.2,65.3 68.1,66C71.1,66.7 73.6,67.7 73.6,70.3C73.6,72.8 71.3,74.5 68.3,74.5C66.1,74.5 63.9,73.6 62.5,71.8" />
+    </group>
 </vector>
