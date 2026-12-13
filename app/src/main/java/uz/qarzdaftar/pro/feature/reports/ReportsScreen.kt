@@ -79,7 +79,7 @@ enum class ExportFormat { PDF, XLSX }
 object ReportExporter {
     /** Hisobot matnlarini interfeys tiliga o'giradi (raqamlar o'zgarmaydi). */
     private fun Report.localized(): Report {
-        val tr = uz.qarzdaftar.pro.design::tr
+        val tr: (String) -> String = { uz.qarzdaftar.pro.design.tr(it) }
         fun XCell.loc(): XCell = if (this is XCell.Text) XCell.Text(tr(v)) else this
         return copy(
             title = tr(title), subtitle = tr(subtitle), footer = footer?.let(tr),
