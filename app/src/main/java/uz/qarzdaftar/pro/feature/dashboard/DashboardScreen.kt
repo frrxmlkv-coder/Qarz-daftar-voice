@@ -143,7 +143,7 @@ fun DashboardScreen(nav: NavHostController) {
                                         Spacer(Modifier.width(10.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text((if (d.debt.direction == DebtDirection.TAKEN) "↩ " else "") + d.customerName, fontWeight = FontWeight.SemiBold)
-                                            Text(d.debt.dueDate?.let { Dates.human(it) } ?: "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(d.nextDue?.let { Dates.human(it) } ?: "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                         Column(horizontalAlignment = Alignment.End) {
                                             Text(Money.format(d.remaining), fontWeight = FontWeight.Bold)

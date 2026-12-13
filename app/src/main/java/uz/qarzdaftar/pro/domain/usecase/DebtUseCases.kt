@@ -26,6 +26,8 @@ data class NewDebt(
     val interestRateBp: Long = 0,
     val source: String = "manual",
     val requestId: String,
+    /** Bo'lib to'lash jadvali: (muddat millis, summa). Bo'sh – oddiy qarz. */
+    val installments: List<Pair<Long, Long>> = emptyList(),
 )
 
 class CreateDebtUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
@@ -37,23 +39,36 @@ class CreateDebtUseCase @Inject constructor(private val db: AppDatabase, private
             throw ValidationException("Qaytarish muddati qarz sanasidan oldin bo'lishi mumkin emas")
         if (n.interestType != InterestType.NONE && n.interestRateBp <= 0)
             throw ValidationException("Foiz stavkasini kiriting")
+        if (n.installments.isNotEmpty()) {
+            if (n.installments.sumOf { it.second } != n.principal) throw ValidationException("Bo'laklar yig'indisi qarz summasiga teng emas")
+            if (n.installments.any { it.second <= 0 }) throw ValidationException("Har bir bo'lak summasi musbat bo'lishi kerak")
+            if (n.installments.any { Dates.toLocalDate(it.first).isBefore(Dates.toLocalDate(n.date)) })
+                throw ValidationException("Bo'lak muddati qarz sanasidan oldin bo'lishi mumkin emas")
+        }
+        val finalDue = n.installments.maxOfOrNull { it.first } ?: n.dueDate
         db.withTransaction {
             db.debts().debtByRequest(n.requestId)?.let { return@withTransaction it.id } // takroriy bosish
             db.customers().get(n.customerId) ?: throw ValidationException("Mijoz topilmadi")
             val id = db.debts().insertDebt(
                 DebtEntity(
                     customerId = n.customerId, direction = n.direction, principal = n.principal,
-                    date = n.date, dueDate = n.dueDate, note = n.note.trim(),
+                    date = n.date, dueDate = finalDue, note = n.note.trim(),
                     interestType = if (n.interestRateBp > 0) n.interestType else InterestType.NONE,
                     interestRateBp = if (n.interestType == InterestType.NONE) 0 else n.interestRateBp,
                     source = n.source, requestId = n.requestId,
                 )
             )
             if (id <= 0) return@withTransaction db.debts().debtByRequest(n.requestId)!!.id
+            if (n.installments.isNotEmpty()) {
+                db.extras().insertInstallments(n.installments.sortedBy { it.first }.mapIndexed { i, (due, amt) ->
+                    uz.qarzdaftar.pro.database.DebtInstallmentEntity(debtId = id, seq = i + 1, dueDate = due, amount = amt)
+                })
+            }
             audit.log(
                 AuditLogger.DEBT, id, "create",
                 "${n.direction.label}: ${Money.format(n.principal)}, sana ${Dates.formatDay(n.date)}" +
-                    (n.dueDate?.let { ", muddat ${Dates.formatDay(it)}" } ?: "") + ", manba: ${n.source}",
+                    (finalDue?.let { ", muddat ${Dates.formatDay(it)}" } ?: "") +
+                    (if (n.installments.isNotEmpty()) ", ${n.installments.size} bo'lakka bo'lingan" else "") + ", manba: ${n.source}",
             )
             id
         }

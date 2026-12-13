@@ -6,17 +6,17 @@ import uz.qarzdaftar.pro.database.AppDatabase
 import java.io.File
 
 /**
- * 1→2 migratsiya SQL'i Room yaratgan sxemaga (schemas/.../2.json) aynan mos kelishini tekshiradi.
+ * 1→2 va 2→3 migratsiya SQL'i Room yaratgan sxemaga (schemas/.../2.json) aynan mos kelishini tekshiradi.
  * Mos kelmasa, eski foydalanuvchilarda ilova ochilmay qoladi – shuning uchun majburiy test.
  */
 class MigrationSchemaTest {
     @Test fun migrationMatchesExportedSchema() {
-        val f = File("schemas/uz.qarzdaftar.pro.database.AppDatabase/2.json")
+        val f = File("schemas/uz.qarzdaftar.pro.database.AppDatabase/3.json")
         assertTrue("Sxema fayli topilmadi: ${f.absolutePath}", f.exists())
         val json = f.readText()
         val tableRe = Regex("CREATE TABLE IF NOT EXISTS `([a-z_]+)`")
         val indexRe = Regex("ON `([a-z_]+)`")
-        AppDatabase.MIGRATION_1_2_SQL.forEach { sql ->
+        (AppDatabase.MIGRATION_1_2_SQL + AppDatabase.MIGRATION_2_3_SQL).forEach { sql ->
             val expected = if (sql.startsWith("CREATE TABLE")) {
                 val t = tableRe.find(sql)!!.groupValues[1]
                 sql.replaceFirst("`$t`", "`\${TABLE_NAME}`")

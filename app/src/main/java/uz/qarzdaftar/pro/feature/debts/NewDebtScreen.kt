@@ -122,13 +122,41 @@ fun NewDebtScreen(nav: NavHostController) {
                     }
                 }
                 DateField("Sana", f.date, { v -> if (v != null) vm.update { it.copy(date = v) } })
-                DateField("Qaytarish muddati", f.dueDate, { v -> vm.update { it.copy(dueDate = v) } }, allowClear = true)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!f.split) DateField("Qaytarish muddati", f.dueDate, { v -> vm.update { it.copy(dueDate = v) } }, allowClear = true)
+                if (!f.split) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("1 hafta" to 7L, "2 hafta" to 14L, "1 oy" to 30L, "3 oy" to 90L).forEach { (label, days) ->
                         AssistChip(onClick = {
                             vm.update { it.copy(dueDate = Dates.startOfDay(Dates.toLocalDate(it.date).plusDays(days)) + 12 * 3600_000L) }
                         }, label = { Text(label) })
                     }
+                }
+
+                uz.qarzdaftar.pro.feature.security.ToggleRow(
+                    "Bo'lib to'lash", "Qarzni oylik bo'laklarga bo'lish (jadval bilan)", f.split,
+                ) { v -> vm.update { it.copy(split = v) } }
+                if (f.split) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            f.splitCount, { v -> vm.update { it.copy(splitCount = v.filter { c -> c.isDigit() }.take(2)) } },
+                            label = { Text("Necha oyga") }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f),
+                        )
+                        DateField("Birinchi to'lov", f.firstDue ?: (Dates.startOfDay(Dates.toLocalDate(f.date).plusMonths(1)) + 12 * 3600_000L),
+                            { v -> vm.update { it.copy(firstDue = v) } }, modifier = Modifier.weight(1.4f))
+                    }
+                    val plan = f.plan()
+                    if (plan != null) {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Column(Modifier.padding(12.dp)) {
+                                plan.forEachIndexed { i, (due, amt) ->
+                                    Row {
+                                        Text("${i + 1}. ${Dates.formatDay(due)}", modifier = Modifier.weight(1f), fontSize = 13.sp)
+                                        Text(Money.format(amt), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    } else Text("Summani va bo'laklar sonini kiriting (2–60)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
                 Text("Foiz", style = MaterialTheme.typography.titleMedium)

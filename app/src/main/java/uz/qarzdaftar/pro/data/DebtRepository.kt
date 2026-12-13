@@ -28,16 +28,18 @@ data class Ledger(
 class DebtRepository @Inject constructor(
     private val debtDao: DebtDao,
     private val customerDao: CustomerDao,
+    private val extras: uz.qarzdaftar.pro.database.ExtrasDao,
 ) {
     /** Butun daftar: barcha qarzlar holati va mijozlar yig'indisi – bitta oqimda. */
     val ledger: Flow<Ledger> = combine(
-        customerDao.observeEverything(), debtDao.observeDebts(), debtDao.observePayments(),
-    ) { customers, debts, payments ->
+        customerDao.observeEverything(), debtDao.observeDebts(), debtDao.observePayments(), extras.observeInstallments(),
+    ) { customers, debts, payments, installments ->
+        val instByDebt = installments.groupBy { it.debtId }
         val now = Dates.now()
         val names = customers.associate { it.id to it.name }
         val byDebt = payments.groupBy { it.debtId }
         val states = debts.map { d ->
-            DebtCalculator.compute(d, names[d.customerId] ?: "—", byDebt[d.id].orEmpty(), now)
+            DebtCalculator.compute(d, names[d.customerId] ?: "—", byDebt[d.id].orEmpty(), now, installments = instByDebt[d.id].orEmpty())
         }
         val byCustomer = states.groupBy { it.debt.customerId }
         val summaries = customers.filter { it.deletedAt == null }.sortedBy { it.name.lowercase() }.map { c ->
@@ -50,7 +52,7 @@ class DebtRepository @Inject constructor(
                 totalPaid = list.filter { it.debt.direction == DebtDirection.GIVEN }.sumOf { it.paidTotal },
                 openDebts = list.count { it.isOpen },
                 overdue = list.any { it.status == DebtStatus.OVERDUE },
-                nextDue = list.filter { it.isOpen }.mapNotNull { it.debt.dueDate }.minOrNull(),
+                nextDue = list.filter { it.isOpen }.mapNotNull { it.nextDue }.minOrNull(),
                 lastActivity = list.maxOfOrNull { it.lastActivity },
             )
         }

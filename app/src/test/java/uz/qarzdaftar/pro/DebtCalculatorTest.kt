@@ -92,6 +92,38 @@ class DebtCalculatorTest {
         assertEquals(55_000L, s.remaining)
     }
 
+    private fun inst(seq: Int, due: LocalDate, amount: Long) =
+        uz.qarzdaftar.pro.database.DebtInstallmentEntity(id = seq.toLong(), debtId = 1, seq = seq, dueDate = ms(due), amount = amount)
+
+    private val schedule get() = listOf(
+        inst(1, start.plusMonths(1), 400_000), inst(2, start.plusMonths(2), 300_000), inst(3, start.plusMonths(3), 300_000),
+    )
+
+    @Test fun installmentsPaidInOrder() {
+        val s = DebtCalculator.compute(debt(1_000_000), "X", listOf(pay(1, 500_000, start.plusDays(20))), ms(start.plusDays(25)), toDate, schedule)
+        assertEquals(uz.qarzdaftar.pro.domain.model.InstallmentStatus.PAID, s.installments[0].status)
+        assertEquals(uz.qarzdaftar.pro.domain.model.InstallmentStatus.PARTIAL, s.installments[1].status)
+        assertEquals(100_000L, s.installments[1].paid)
+        assertEquals(ms(start.plusMonths(2)), s.nextDue)
+        assertEquals(DebtStatus.PARTIAL, s.status)
+    }
+
+    @Test fun overdueInstallmentMakesDebtOverdue() {
+        // Birinchi bo'lak muddati o'tdi, to'lov yo'q – qarz muddati (oxirgi bo'lak) hali uzoq bo'lsa ham "muddati o'tgan"
+        val s = DebtCalculator.compute(debt(1_000_000, due = start.plusMonths(3)), "X", emptyList(), ms(start.plusMonths(1).plusDays(2)), toDate, schedule)
+        assertEquals(DebtStatus.OVERDUE, s.status)
+        assertEquals(400_000L, s.overdueAmount)
+    }
+
+    @Test fun planEqualSumsExactly() {
+        val p = DebtCalculator.planEqual(1_000_000, 3, start)
+        assertEquals(3, p.size)
+        assertEquals(1_000_000L, p.sumOf { it.second })
+        assertEquals(333_333L, p[0].second)
+        assertEquals(333_334L, p[2].second)
+        assertEquals(start.plusMonths(2), p[2].first)
+    }
+
     @Test fun rateParsing() {
         assertEquals(250L, DebtCalculator.parseRateBp("2,5"))
         assertEquals(300L, DebtCalculator.parseRateBp("3"))

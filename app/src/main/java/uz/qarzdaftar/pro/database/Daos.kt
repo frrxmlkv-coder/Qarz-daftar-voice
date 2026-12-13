@@ -166,3 +166,24 @@ interface RestoreDao {
     @Insert suspend fun saleItems(items: List<SaleItemEntity>)
     @Insert suspend fun returns(items: List<ReturnEntity>)
 }
+
+@Dao
+interface ExtrasDao {
+    @Query("SELECT * FROM debt_installments ORDER BY debtId, seq")
+    fun observeInstallments(): Flow<List<DebtInstallmentEntity>>
+    @Query("SELECT * FROM debt_installments WHERE debtId = :debtId ORDER BY seq") suspend fun installments(debtId: Long): List<DebtInstallmentEntity>
+    @Query("SELECT * FROM debt_installments") suspend fun allInstallments(): List<DebtInstallmentEntity>
+    @Insert suspend fun insertInstallments(items: List<DebtInstallmentEntity>)
+    @Query("DELETE FROM debt_installments WHERE debtId = :debtId") suspend fun deleteInstallments(debtId: Long)
+
+    @Query("SELECT * FROM attachments WHERE ownerType = :type AND ownerId = :id ORDER BY createdAt DESC")
+    fun observeAttachments(type: String, id: Long): Flow<List<AttachmentEntity>>
+    @Query("SELECT * FROM attachments WHERE id = :id") suspend fun attachment(id: Long): AttachmentEntity?
+    @Query("SELECT * FROM attachments") suspend fun allAttachments(): List<AttachmentEntity>
+    @Insert suspend fun insertAttachment(a: AttachmentEntity): Long
+    @Query("DELETE FROM attachments WHERE id = :id") suspend fun deleteAttachment(id: Long)
+
+    @Query("DELETE FROM debt_installments") suspend fun clearInstallments()
+    @Query("DELETE FROM attachments") suspend fun clearAttachments()
+    @Insert suspend fun insertAttachments(items: List<AttachmentEntity>)
+}

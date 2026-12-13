@@ -124,3 +124,32 @@ data class VoiceCommandEntity(
     val result: String,
     val createdAt: Long = System.currentTimeMillis(),
 )
+
+/** Bo'lib to'lash jadvali: qarzning har bir rejalashtirilgan bo'lagi. */
+@Entity(
+    tableName = "debt_installments",
+    foreignKeys = [ForeignKey(DebtEntity::class, ["id"], ["debtId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("debtId"), Index("dueDate")],
+)
+data class DebtInstallmentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val debtId: Long,
+    /** 1, 2, 3 … */
+    val seq: Int,
+    val dueDate: Long,
+    val amount: Long,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
+/** Mijoz yoki qarzga biriktirilgan rasm/hujjat (fayl ilova ichki xotirasida). */
+@Entity(tableName = "attachments", indices = [Index("ownerType", "ownerId")])
+data class AttachmentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** "customer" yoki "debt" */
+    val ownerType: String,
+    val ownerId: Long,
+    val fileName: String,
+    val mime: String = "image/jpeg",
+    val note: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+)

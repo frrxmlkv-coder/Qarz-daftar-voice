@@ -62,14 +62,23 @@ import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
+/** Kalendar yozuvi: qarz va shu kunga to'lanishi kerak summa (bo'lak yoki butun qoldiq). */
+data class CalEntry(val state: DebtState, val due: Long, val amount: Long, val label: String?)
+
 @HiltViewModel
 class CalendarViewModel @Inject constructor(debts: DebtRepository) : ViewModel() {
     /** Ochiq va muddatli qarzlar, kun bo'yicha. */
     val byDay = debts.ledger.map { l ->
-        l.debts.filter { it.isOpen && it.debt.dueDate != null }.groupBy { Dates.toLocalDate(it.debt.dueDate!!) }
+        val entries = l.debts.filter { it.isOpen }.flatMap { d ->
+            if (d.installments.isNotEmpty()) {
+                d.installments.filter { it.status != uz.qarzdaftar.pro.domain.model.InstallmentStatus.PAID }
+                    .map { CalEntry(d, it.dueDate, it.left, "${it.seq}-bo'lak / ${d.installments.size}") }
+            } else listOfNotNull(d.nextDue?.let { CalEntry(d, it, d.remaining, null) })
+        }
+        entries.groupBy { Dates.toLocalDate(it.due) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
-    val overdue = debts.ledger.map { l -> l.debts.filter { it.status == DebtStatus.OVERDUE }.sortedBy { it.debt.dueDate } }
+    val overdue = debts.ledger.map { l -> l.debts.filter { it.status == DebtStatus.OVERDUE }.sortedBy { it.nextDue } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }
 
@@ -83,7 +92,7 @@ fun CalendarScreen(nav: NavHostController) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     var selected by remember { mutableStateOf(Dates.today()) }
     val fin = AppColors.finance
-    val dayList: List<DebtState> = byDay[selected].orEmpty()
+    val dayList: List<CalEntry> = byDay[selected].orEmpty()
 
     ScreenScaffold("To'lov muddatlari", onBack = if (nav.previousBackStackEntry != null) ({ nav.popBackStack() }) else null) { padding ->
         ScreenBox {
@@ -117,7 +126,7 @@ fun CalendarScreen(nav: NavHostController) {
                                         Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
                                             if (dayNum in 1..days) {
                                                 val date = month.atDay(dayNum)
-                                                DayCell(date, date == selected, date == Dates.today(), byDay[date].orEmpty(), fin.negative, fin.warning) { selected = date }
+                                                DayCell(date, date == selected, date == Dates.today(), byDay[date].orEmpty().map { it.state }, fin.negative, fin.warning) { selected = date }
                                             }
                                         }
                                     }
@@ -128,10 +137,16 @@ fun CalendarScreen(nav: NavHostController) {
                 }
                 item {
                     SectionTitle("${Dates.formatDay(Dates.startOfDay(selected))} — ${Dates.human(Dates.startOfDay(selected))}" +
-                        if (dayList.isNotEmpty()) " · ${Money.format(dayList.sumOf { it.remaining })}" else "")
+                        if (dayList.isNotEmpty()) " · ${Money.format(dayList.sumOf { it.amount })}" else "")
                 }
                 if (dayList.isEmpty()) item { Text("Bu kunga to'lov belgilanmagan", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(dayList, key = { "d${it.debt.id}" }) { d -> DebtRow(d) { nav.navigate(Routes.debt(d.debt.id)) } }
+                items(dayList, key = { "d${it.state.debt.id}-${it.due}" }) { e ->
+                    Column {
+                        if (e.label != null) Text("${e.label}: ${Money.format(e.amount)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+                        DebtRow(e.state) { nav.navigate(Routes.debt(e.state.debt.id)) }
+                    }
+                }
                 if (overdue.isNotEmpty()) {
                     item { SectionTitle("Muddati o'tganlar (${overdue.size}) · ${Money.format(overdue.filter { it.debt.direction == DebtDirection.GIVEN }.sumOf { it.remaining })}") }
                     items(overdue, key = { "o${it.debt.id}" }) { d -> DebtRow(d) { nav.navigate(Routes.debt(d.debt.id)) } }

@@ -39,6 +39,10 @@ Pastki menyu: Bosh sahifa · Qarzdorlar · Kalkulyator · Kurs · Ko'proq (Qarzl
 - O'zbekcha ovozli javob: telefonda bepul RHVoice (o'zbek ovozi bilan) o'rnatilgan bo'lsa, ilova avtomatik uni ishlatadi. Sozlamalar → Ovoz → «O'zbek ovozini o'rnatish»
 - SMS xizmati: SIM-karta yoki Eskiz.uz SMS shlyuzi (login/parol Keystore bilan shifrlab saqlanadi, sinov SMS va balans tekshiruvi)
 
+- Bo'lib to'lash: qarzni 2–60 oyga teng bo'laklarga bo'lish, har bir bo'lak holati (to'langan / qisman / kechikkan), kalendar va eslatmalar keyingi bo'lak bo'yicha
+- Hisobotlar: qarzdorlar ro'yxati, barcha qarzlar, oylik hisobot — PDF (A4) va Excel (.xlsx); mijoz uchun akt-sverka (PDF/Excel, imzo joylari bilan)
+- Rasmlar va hujjatlar: mijoz va qarzga tilxat/chek rasmini biriktirish (kamera yoki galereya). Rasmlar ilova ichki xotirasida; zaxira fayliga kirmaydi
+
 Ilova faqat qarz daftari sifatida ishlaydi (savdo/ombor bo'limlari yo'q).
 
 ## Cheklovlar va tashqi sozlash talab qiladiganlar
@@ -65,4 +69,4 @@ uz.qarzdaftar.pro
 ├── navigation/    AppShell (telefon/planshet), marshrutlar
 └── feature/       dashboard, customers, debts, calendar, voice, sms, security, backup, settings, onboarding
 ```
-Testlar: `app/src/test` — VoiceParserTest, DebtCalculatorTest, CalcTest, MigrationSchemaTest.
+Testlar: `app/src/test` — VoiceParserTest, DebtCalculatorTest (bo'lib to'lash bilan), CalcTest, MigrationSchemaTest (1→2→3).

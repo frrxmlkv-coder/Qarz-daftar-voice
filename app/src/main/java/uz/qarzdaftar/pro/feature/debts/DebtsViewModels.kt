@@ -66,7 +66,7 @@ class DebtsViewModel @Inject constructor(handle: SavedStateHandle, debts: DebtRe
             it.debt.direction == dir && it.status in st.statuses && (q.isBlank() || VoiceParser.looseKey(it.customerName).contains(k))
         }.sortedWith(
             compareBy<DebtState> { if (it.status == DebtStatus.OVERDUE) 0 else 1 }
-                .thenBy { it.debt.dueDate ?: Long.MAX_VALUE }.thenByDescending { it.debt.date }
+                .thenBy { it.nextDue ?: Long.MAX_VALUE }.thenByDescending { it.debt.date }
         )
         DebtsState(list, list.sumOf { it.remaining }, loading = false)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DebtsState())
@@ -82,7 +82,20 @@ data class NewDebtForm(
     val note: String = "",
     val interestType: InterestType = InterestType.NONE,
     val rateText: String = "",
-)
+    /** Bo'lib to'lash */
+    val split: Boolean = false,
+    val splitCount: String = "3",
+    val firstDue: Long? = null,
+) {
+    /** Bo'laklar rejasi (muddat, summa) yoki null. */
+    fun plan(): List<Pair<Long, Long>>? {
+        if (!split) return null
+        val amount = Money.parse(amountText) ?: return null
+        val n = splitCount.toIntOrNull()?.takeIf { it in 2..60 } ?: return null
+        val first = Dates.toLocalDate(firstDue ?: (Dates.startOfDay(Dates.toLocalDate(date).plusMonths(1)) + 12 * 3600_000L))
+        return DebtCalculator.planEqual(amount, n, first).map { (d, a) -> Dates.startOfDay(d) + 12 * 3600_000L to a }
+    }
+}
 
 @HiltViewModel
 class NewDebtViewModel @Inject constructor(
@@ -122,6 +135,7 @@ class NewDebtViewModel @Inject constructor(
             f.customerName.isBlank() -> { error.value = "Mijozni tanlang yoki ismini yozing"; return }
             amount == null || amount <= 0 -> { error.value = "Summani kiriting"; return }
             rate == null -> { error.value = "Foiz stavkasi noto'g'ri"; return }
+            f.split && f.plan() == null -> { error.value = "Bo'laklar soni 2 dan 60 gacha bo'lsin"; return }
         }
         saving.value = true
         viewModelScope.launch {
@@ -133,6 +147,7 @@ class NewDebtViewModel @Inject constructor(
                     NewDebt(
                         customerId = customerId, direction = f.direction, principal = amount!!, date = f.date, dueDate = f.dueDate,
                         note = f.note, interestType = f.interestType, interestRateBp = rate!!, requestId = requestId,
+                        installments = f.plan().orEmpty(),
                     )
                 ).getOrThrow()
             }.onSuccess(onSaved).onFailure { error.value = it.message }
@@ -202,7 +217,7 @@ class DebtDetailViewModel @Inject constructor(
         if (auto && !c.smsEnabled) return@launch
         _sms.value = sms.prepare(
             type, c.id, st.debt.id, c.phone, c.name, amount ?: st.debt.principal, remaining ?: st.remaining,
-            st.debt.dueDate, settings.current().shopName,
+            st.nextDue ?: st.debt.dueDate, settings.current().shopName,
         )
     }
 

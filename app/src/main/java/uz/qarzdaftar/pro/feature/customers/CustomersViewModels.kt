@@ -93,7 +93,8 @@ data class CustomerDetailState(
 @HiltViewModel
 class CustomerDetailViewModel @Inject constructor(
     handle: SavedStateHandle,
-    debts: DebtRepository,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
+    private val debtRepo: DebtRepository,
     customers: CustomerRepository,
     private val settings: SettingsRepository,
     private val sms: SmsRepository,
@@ -104,7 +105,7 @@ class CustomerDetailViewModel @Inject constructor(
 ) : ViewModel() {
     val id: Long = checkNotNull(handle.get<Long>("id"))
 
-    val state: StateFlow<CustomerDetailState> = combine(debts.ledger, customers.groups()) { l, groups ->
+    val state: StateFlow<CustomerDetailState> = combine(debtRepo.ledger, customers.groups()) { l, groups ->
         val s = l.customers.firstOrNull { it.customer.id == id }
         CustomerDetailState(
             summary = s,
@@ -149,7 +150,7 @@ class CustomerDetailViewModel @Inject constructor(
         if (c.phone.isBlank()) { if (!auto) _events.emit("Mijozning telefon raqami kiritilmagan"); return@launch }
         if (auto && !c.smsEnabled) return@launch
         val open = state.value.debts.filter { it.isOpen && it.debt.direction == DebtDirection.GIVEN }
-        val due = open.mapNotNull { it.debt.dueDate }.minOrNull()
+        val due = open.mapNotNull { it.nextDue }.minOrNull()
         _sms.value = sms.prepare(
             type, c.id, null, c.phone, c.name, amount ?: s.receivable, s.receivable, due, settings.current().shopName,
         )
@@ -169,6 +170,16 @@ class CustomerDetailViewModel @Inject constructor(
     }
 
     fun dismissSms() { _sms.value = null }
+
+    /** Akt-sverka (PDF yoki Excel) – mijozga yuborish uchun. */
+    fun exportStatement(format: uz.qarzdaftar.pro.feature.reports.ExportFormat) = viewModelScope.launch {
+        runCatching {
+            val l = debtRepo.ledger.first()
+            uz.qarzdaftar.pro.feature.reports.ReportExporter.export(
+                appContext, uz.qarzdaftar.pro.domain.Reports.statement(l, id, settings.current().shopName), format,
+            )
+        }.onFailure { _events.emit("Akt-sverka yaratilmadi: ${it.message}") }
+    }
 }
 
 data class CustomerForm(

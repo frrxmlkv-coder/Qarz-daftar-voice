@@ -97,6 +97,13 @@ class BackupRepository @Inject constructor(
                 JSONObject().put("id", v.id).put("text", v.text).put("intent", v.intent).put("result", v.result).put("createdAt", v.createdAt)
             }))
 
+            root.put("installments", JSONArray(db.extras().allInstallments().map { i ->
+                JSONObject().put("id", i.id).put("debtId", i.debtId).put("seq", i.seq).put("dueDate", i.dueDate).put("amount", i.amount).put("createdAt", i.createdAt)
+            }))
+            root.put("attachments", JSONArray(db.extras().allAttachments().map { a ->
+                JSONObject().put("id", a.id).put("ownerType", a.ownerType).put("ownerId", a.ownerId).put("fileName", a.fileName)
+                    .put("mime", a.mime).put("note", a.note).put("createdAt", a.createdAt)
+            }))
             root.put("categories", JSONArray(db.catalog().allCategories().map { c ->
                 JSONObject().put("id", c.id).put("name", c.name).put("createdAt", c.createdAt).put("updatedAt", c.updatedAt)
             }))
@@ -229,8 +236,19 @@ class BackupRepository @Inject constructor(
                     it.getString("requestId"), it.getLong("createdAt"))
             }
 
+            val installments = arr("installments").map {
+                uz.qarzdaftar.pro.database.DebtInstallmentEntity(it.getLong("id"), it.getLong("debtId"), it.getInt("seq"), it.getLong("dueDate"), it.getLong("amount"), it.getLong("createdAt"))
+            }
+            // Fayllar zaxiraga kirmaydi – faqat shu qurilmada mavjudlari tiklanadi
+            val filesDir = java.io.File(context.filesDir, "attachments")
+            val attachments = arr("attachments").map {
+                uz.qarzdaftar.pro.database.AttachmentEntity(it.getLong("id"), it.getString("ownerType"), it.getLong("ownerId"), it.getString("fileName"),
+                    it.optString("mime", "image/jpeg"), it.optString("note"), it.getLong("createdAt"))
+            }.filter { java.io.File(filesDir, it.fileName).exists() }
+
             val r = db.restore()
             db.withTransaction {
+                db.extras().clearInstallments(); db.extras().clearAttachments()
                 r.clearReturns(); r.clearSaleItems(); r.clearMovements(); r.clearSales(); r.clearProducts(); r.clearCategories()
                 r.clearSmsLogs(); r.clearPayments(); r.clearDebts(); r.clearCustomers(); r.clearGroups()
                 r.clearTemplates(); r.clearAudit(); r.clearVoice()
@@ -238,6 +256,7 @@ class BackupRepository @Inject constructor(
                 r.templates(templates); r.smsLogs(logs); r.audit(auditRows); r.voice(voice)
                 r.categories(categories); r.products(products); r.movements(movements)
                 r.sales(sales); r.saleItems(saleItems); r.returns(returns)
+                db.extras().insertInstallments(installments); db.extras().insertAttachments(attachments)
             }
             audit.log(AuditLogger.SETTINGS, 0, "restore", "Zaxiradan tiklandi: ${customers.size} mijoz, ${debts.size} qarz")
             BackupInfo(customers.size, debts.size, payments.size)

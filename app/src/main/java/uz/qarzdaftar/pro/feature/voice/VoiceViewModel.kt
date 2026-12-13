@@ -232,7 +232,7 @@ class VoiceViewModel @Inject constructor(
 
             VoiceIntent.DUE_LIST -> {
                 val day = Dates.today().plusDays((cmd.dayOffset ?: 0).toLong())
-                val list = l.debts.filter { it.isOpen && it.debt.dueDate != null && Dates.toLocalDate(it.debt.dueDate) == day }
+                val list = l.debts.filter { it.isOpen && it.nextDue != null && Dates.toLocalDate(it.nextDue) == day }
                 val title = when (cmd.dayOffset) { 0 -> "Bugun to'lanishi kerak"; 1 -> "Ertaga to'lanishi kerak"; else -> "${Dates.formatDay(Dates.startOfDay(day))} kuni" }
                 answer(
                     heard, title,

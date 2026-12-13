@@ -93,8 +93,8 @@ class ReminderWorker @AssistedInject constructor(
             val cust = c.customer
             if (cust.phone.isBlank() || !cust.smsEnabled || cust.archived || c.receivable <= 0) continue
             val open = ledger.debts.filter { it.debt.customerId == cust.id && it.debt.direction == DebtDirection.GIVEN && it.isOpen }
-            val overdueDue = open.filter { it.status == DebtStatus.OVERDUE }.mapNotNull { it.debt.dueDate }.minOrNull()
-            val tomorrowDue = open.mapNotNull { it.debt.dueDate }.firstOrNull { uz.qarzdaftar.pro.core.Dates.daysFromToday(it) == 1L }
+            val overdueDue = open.filter { it.status == DebtStatus.OVERDUE }.mapNotNull { it.nextDue }.minOrNull()
+            val tomorrowDue = open.mapNotNull { it.nextDue }.firstOrNull { uz.qarzdaftar.pro.core.Dates.daysFromToday(it) == 1L }
             val (type, due, window) = when {
                 overdueDue != null -> Triple(uz.qarzdaftar.pro.domain.model.SmsType.OVERDUE, overdueDue, 3 * DAY)
                 tomorrowDue != null -> Triple(uz.qarzdaftar.pro.domain.model.SmsType.DUE_SOON, tomorrowDue, 2 * DAY)

@@ -34,8 +34,9 @@ class Converters {
         SmsTemplateEntity::class, SmsLogEntity::class, AuditLogEntity::class, VoiceCommandEntity::class,
         CategoryEntity::class, ProductEntity::class, StockMovementEntity::class,
         SaleEntity::class, SaleItemEntity::class, ReturnEntity::class,
+        DebtInstallmentEntity::class, AttachmentEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -48,6 +49,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun restore(): RestoreDao
     abstract fun catalog(): CatalogDao
     abstract fun sales(): SalesDao
+    abstract fun extras(): ExtrasDao
 
     companion object {
         const val NAME = "qarz_daftar_pro.db"
@@ -58,6 +60,21 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_1_2_SQL.forEach { db.execSQL(it) }
             }
         }
+
+        /** 2 → 3: bo'lib to'lash jadvali va biriktirmalar. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_2_3_SQL.forEach { db.execSQL(it) }
+            }
+        }
+
+        val MIGRATION_2_3_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `debt_installments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `debtId` INTEGER NOT NULL, `seq` INTEGER NOT NULL, `dueDate` INTEGER NOT NULL, `amount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`debtId`) REFERENCES `debts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            "CREATE INDEX IF NOT EXISTS `index_debt_installments_debtId` ON `debt_installments` (`debtId`)",
+            "CREATE INDEX IF NOT EXISTS `index_debt_installments_dueDate` ON `debt_installments` (`dueDate`)",
+            "CREATE TABLE IF NOT EXISTS `attachments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ownerType` TEXT NOT NULL, `ownerId` INTEGER NOT NULL, `fileName` TEXT NOT NULL, `mime` TEXT NOT NULL, `note` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS `index_attachments_ownerType_ownerId` ON `attachments` (`ownerType`, `ownerId`)",
+        )
 
         val MIGRATION_1_2_SQL = listOf(
             "CREATE TABLE IF NOT EXISTS `categories` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",

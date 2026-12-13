@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Security
@@ -120,6 +121,7 @@ fun MoreScreen(nav: NavHostController) {
     val items = listOf(
         Triple(Icons.AutoMirrored.Filled.ReceiptLong, "Barcha qarzlar", Routes.DEBTS),
         Triple(Icons.Default.CalendarMonth, "To'lov muddatlari (kalendar)", Routes.CALENDAR),
+        Triple(Icons.Default.Assessment, "Hisobotlar (PDF, Excel)", Routes.REPORTS),
         Triple(Icons.Default.Mic, "Ovozli yordamchi", Routes.VOICE),
         Triple(Icons.Default.Sms, "SMS shablonlari", Routes.SMS_TEMPLATES),
         Triple(Icons.AutoMirrored.Filled.ListAlt, "SMS tarixi", Routes.SMS_LOGS),

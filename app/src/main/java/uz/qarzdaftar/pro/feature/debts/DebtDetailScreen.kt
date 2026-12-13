@@ -154,7 +154,9 @@ fun DebtDetailScreen(nav: NavHostController) {
                             }
                             InfoRow("Jami to'langan", Money.format(s.paidTotal), fin.positive)
                             InfoRow("Sana", Dates.formatDay(s.debt.date))
-                            InfoRow("Qaytarish muddati", s.debt.dueDate?.let { "${Dates.formatDay(it)} (${Dates.human(it)})" } ?: "belgilanmagan",
+                            if (s.installments.isNotEmpty() && s.nextDue != null) InfoRow("Keyingi to'lov", "${Dates.formatDay(s.nextDue)} · ${Money.format(s.installments.firstOrNull { it.status != uz.qarzdaftar.pro.domain.model.InstallmentStatus.PAID }?.left ?: s.remaining)}",
+                                if (s.status == uz.qarzdaftar.pro.domain.model.DebtStatus.OVERDUE) fin.negative else MaterialTheme.colorScheme.onSurface)
+                            InfoRow(if (s.installments.isNotEmpty()) "Oxirgi muddat" else "Qaytarish muddati", s.debt.dueDate?.let { "${Dates.formatDay(it)} (${Dates.human(it)})" } ?: "belgilanmagan",
                                 if (s.status == uz.qarzdaftar.pro.domain.model.DebtStatus.OVERDUE) fin.negative else MaterialTheme.colorScheme.onSurface)
                             InfoRow("Manba", if (s.debt.source == "voice") "Ovozli buyruq" else "Qo'lda")
                             if (s.debt.note.isNotBlank()) Text(s.debt.note, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
@@ -173,6 +175,38 @@ fun DebtDetailScreen(nav: NavHostController) {
                         }) { Icon(Icons.Default.Sms, "SMS") }
                     }
                 }
+                if (s.installments.isNotEmpty()) {
+                    item {
+                        SectionTitle("Bo'lib to'lash jadvali (${s.installments.count { it.status == uz.qarzdaftar.pro.domain.model.InstallmentStatus.PAID }}/${s.installments.size})")
+                    }
+                    item {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Column(Modifier.padding(vertical = 4.dp)) {
+                                s.installments.forEach { i ->
+                                    val c = when (i.status) {
+                                        uz.qarzdaftar.pro.domain.model.InstallmentStatus.PAID -> fin.positive
+                                        uz.qarzdaftar.pro.domain.model.InstallmentStatus.OVERDUE -> fin.negative
+                                        uz.qarzdaftar.pro.domain.model.InstallmentStatus.PARTIAL -> fin.warning
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("${i.seq}.", fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(Dates.formatDay(i.dueDate) + " (${Dates.human(i.dueDate)})", fontSize = 13.sp)
+                                            Text(i.status.label + if (i.status == uz.qarzdaftar.pro.domain.model.InstallmentStatus.PARTIAL) " · to'langan ${Money.format(i.paid, false)}" else "",
+                                                fontSize = 12.sp, color = c, fontWeight = FontWeight.SemiBold)
+                                        }
+                                        Text(Money.format(i.amount), fontWeight = FontWeight.SemiBold,
+                                            textDecoration = if (i.status == uz.qarzdaftar.pro.domain.model.InstallmentStatus.PAID) TextDecoration.LineThrough else null)
+                                    }
+                                }
+                                if (s.overdueAmount > 0) Text("Kechikkan bo'laklar: ${Money.format(s.overdueAmount)}", color = fin.negative,
+                                    fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(14.dp))
+                            }
+                        }
+                    }
+                }
+                item { uz.qarzdaftar.pro.feature.attachments.AttachmentsSection(uz.qarzdaftar.pro.feature.attachments.Attachments.DEBT, s.debt.id) }
                 item { SectionTitle("To'lovlar (${s.payments.count { !it.reversed }})") }
                 if (s.payments.isEmpty()) item { Text("Hali to'lov yo'q", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(s.payments, key = { it.id }) { p ->
@@ -236,7 +270,8 @@ fun DebtDetailScreen(nav: NavHostController) {
             title = { Text("Muddat va izoh") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DateField("Qaytarish muddati", due, { due = it }, allowClear = true)
+                    if (s.installments.isEmpty()) DateField("Qaytarish muddati", due, { due = it }, allowClear = true)
+                    else Text("Bo'lib to'lash jadvali bor — muddatlar jadval bo'yicha.", fontSize = 12.sp)
                     OutlinedTextField(note, { note = it }, label = { Text("Izoh") }, modifier = Modifier.fillMaxWidth())
                     Text("Summani o'zgartirib bo'lmaydi: noto'g'ri qarzni bekor qilib, yangisini yozing.", fontSize = 12.sp)
                 }

@@ -91,6 +91,7 @@ object Routes {
     fun newDebt(customerId: Long = 0, direction: String = "GIVEN", amount: Long = 0) =
         "debt_new?customerId=$customerId&direction=$direction&amount=$amount"
     const val CALCULATOR = "calculator"
+    const val REPORTS = "reports"
     const val RATES = "rates"
     fun debts(filter: String) = "debts?filter=$filter"
 }
@@ -210,6 +211,7 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.ABOUT) { AboutScreen(back) }
         composable(Routes.AUDIT) { AuditScreen(back) }
         composable(Routes.ARCHIVE) { ArchiveScreen(nav) }
+        composable(Routes.REPORTS) { uz.qarzdaftar.pro.feature.reports.ReportsScreen(back) }
         composable(Routes.CALCULATOR) { uz.qarzdaftar.pro.feature.tools.CalculatorScreen(nav) }
         composable(Routes.RATES) { uz.qarzdaftar.pro.feature.tools.RatesScreen() }
         composable("customer/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerDetailScreen(nav) }

@@ -3,6 +3,9 @@ package uz.qarzdaftar.pro.domain
 import uz.qarzdaftar.pro.core.Dates
 import uz.qarzdaftar.pro.database.DebtEntity
 import uz.qarzdaftar.pro.database.DebtPaymentEntity
+import uz.qarzdaftar.pro.database.DebtInstallmentEntity
+import uz.qarzdaftar.pro.domain.model.InstallmentState
+import uz.qarzdaftar.pro.domain.model.InstallmentStatus
 import uz.qarzdaftar.pro.domain.model.DebtState
 import uz.qarzdaftar.pro.domain.model.DebtStatus
 import uz.qarzdaftar.pro.domain.model.InterestType
@@ -27,6 +30,7 @@ object DebtCalculator {
         allPayments: List<DebtPaymentEntity>,
         now: Long = Dates.now(),
         toDate: (Long) -> LocalDate = Dates::toLocalDate,
+        installments: List<DebtInstallmentEntity> = emptyList(),
     ): DebtState {
         val payments = allPayments.filter { !it.reversed }.sortedWith(compareBy({ it.date }, { it.id }))
         var principalRem = BigDecimal(debt.principal)
@@ -69,11 +73,32 @@ object DebtCalculator {
         val remaining = principalRemL + interestRem
         val paidTotal = payments.sumOf { it.amount }
 
+        // Bo'lib to'lash: to'langan summa bo'laklarga tartib bo'yicha taqsimlanadi
+        var pool = paidTotal
+        val inst = installments.sortedBy { it.seq }.map { i ->
+            val covered = minOf(pool, i.amount).coerceAtLeast(0)
+            pool -= covered
+            val st = when {
+                covered >= i.amount -> InstallmentStatus.PAID
+                toDate(i.dueDate).isBefore(today) -> InstallmentStatus.OVERDUE
+                covered > 0 -> InstallmentStatus.PARTIAL
+                else -> InstallmentStatus.PENDING
+            }
+            InstallmentState(i.id, i.seq, i.dueDate, i.amount, covered, st)
+        }
+        val open = !debt.cancelled && remaining > 0
+        val nextDue: Long? = when {
+            !open -> null
+            inst.isNotEmpty() -> inst.firstOrNull { it.status != InstallmentStatus.PAID }?.dueDate ?: debt.dueDate
+            else -> debt.dueDate
+        }
+        val overdueAmount = inst.filter { it.status == InstallmentStatus.OVERDUE }.sumOf { it.left }
+
         val status = when {
             debt.cancelled -> DebtStatus.CANCELLED
             remaining <= 0 -> DebtStatus.CLOSED
-            debt.dueDate != null && toDate(debt.dueDate).isBefore(today) -> DebtStatus.OVERDUE
-            debt.dueDate != null && ChronoUnit.DAYS.between(today, toDate(debt.dueDate)) <= DUE_SOON_DAYS -> DebtStatus.DUE_SOON
+            nextDue != null && toDate(nextDue).isBefore(today) -> DebtStatus.OVERDUE
+            nextDue != null && ChronoUnit.DAYS.between(today, toDate(nextDue)) <= DUE_SOON_DAYS -> DebtStatus.DUE_SOON
             paidTotal > 0 -> DebtStatus.PARTIAL
             now - debt.createdAt < 24 * 3600 * 1000L -> DebtStatus.NEW
             else -> DebtStatus.ACTIVE
@@ -91,7 +116,23 @@ object DebtCalculator {
             remaining = if (debt.cancelled) 0 else remaining,
             status = status,
             payments = allPayments.sortedByDescending { it.date },
+            installments = inst,
+            nextDue = nextDue,
+            overdueAmount = overdueAmount,
         )
+    }
+
+    /**
+     * Teng bo'laklarga bo'lish: [count] ta oylik to'lov, birinchisi [firstDue] kuni.
+     * Yaxlitlash qoldig'i oxirgi bo'lakka qo'shiladi (jami aynan [total] ga teng).
+     */
+    fun planEqual(total: Long, count: Int, firstDue: LocalDate, stepMonths: Long = 1): List<Pair<LocalDate, Long>> {
+        require(count in 1..120 && total > 0)
+        val base = total / count
+        return (0 until count).map { i ->
+            val amt = if (i == count - 1) total - base * (count - 1) else base
+            firstDue.plusMonths(i * stepMonths) to amt
+        }
     }
 
     /** Foiz stavkasini matndan: "2,5" -> 250 bp. */

@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Sms
@@ -112,6 +114,10 @@ fun CustomerDetailScreen(nav: NavHostController) {
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Menyu") }
                     DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text("Akt-sverka (PDF)") }, leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },
+                            onClick = { menu = false; vm.exportStatement(uz.qarzdaftar.pro.feature.reports.ExportFormat.PDF) })
+                        DropdownMenuItem(text = { Text("Akt-sverka (Excel)") }, leadingIcon = { Icon(Icons.Default.TableChart, null) },
+                            onClick = { menu = false; vm.exportStatement(uz.qarzdaftar.pro.feature.reports.ExportFormat.XLSX) })
                         DropdownMenuItem(text = { Text("Tahrirlash") }, leadingIcon = { Icon(Icons.Default.Edit, null) },
                             onClick = { menu = false; nav.navigate(Routes.customerEdit(vm.id)) })
                         if (sum.customer.archived) DropdownMenuItem(text = { Text("Arxivdan chiqarish") }, leadingIcon = { Icon(Icons.Default.Unarchive, null) },
@@ -178,6 +184,7 @@ fun CustomerDetailScreen(nav: NavHostController) {
                         FilledTonalButton(onClick = { payDirection = DebtDirection.TAKEN }, modifier = Modifier.weight(1f), enabled = sum.payable > 0) { Text("Qarzimni qaytardim") }
                     }
                 }
+                item { uz.qarzdaftar.pro.feature.attachments.AttachmentsSection(uz.qarzdaftar.pro.feature.attachments.Attachments.CUSTOMER, vm.id) }
                 item {
                     TabRow(selectedTabIndex = tab) {
                         Tab(tab == 0, { tab = 0 }, text = { Text("Ochiq (${s.debts.count { it.isOpen }})") })

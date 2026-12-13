@@ -107,8 +107,8 @@ class DashboardViewModel @Inject constructor(
             todayPaidOut = todayPays.filter { dirOf(it.debtId) == DebtDirection.TAKEN }.sumOf { it.amount },
             todayGiven = l.debts.filter { !it.debt.cancelled && it.debt.direction == DebtDirection.GIVEN && Dates.toLocalDate(it.debt.date) == today }
                 .sumOf { it.debt.principal },
-            dueSoon = open.filter { it.debt.dueDate != null && Dates.daysFromToday(it.debt.dueDate) in 0..7 }
-                .sortedBy { it.debt.dueDate }.take(6),
+            dueSoon = open.filter { it.nextDue != null && Dates.daysFromToday(it.nextDue) in 0..7 }
+                .sortedBy { it.nextDue }.take(6),
             week = week,
             monthGiven = monthGiven,
             monthCollected = monthCollected,
