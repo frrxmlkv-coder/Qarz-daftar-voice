@@ -59,6 +59,7 @@ import uz.qarzdaftar.pro.core.Dates
 import uz.qarzdaftar.pro.core.PdfReport
 import uz.qarzdaftar.pro.core.ShareFile
 import uz.qarzdaftar.pro.core.XlsxWriter
+import uz.qarzdaftar.pro.core.XCell
 import uz.qarzdaftar.pro.data.DebtRepository
 import uz.qarzdaftar.pro.data.Ledger
 import uz.qarzdaftar.pro.data.SettingsRepository
