@@ -25,7 +25,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import uz.qarzdaftar.pro.design.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,7 +77,19 @@ enum class ExportFormat { PDF, XLSX }
 
 /** Hisobotni faylga yozadi va ulashish oynasini ochadi. */
 object ReportExporter {
-    suspend fun export(context: Context, r: Report, format: ExportFormat) {
+    /** Hisobot matnlarini interfeys tiliga o'giradi (raqamlar o'zgarmaydi). */
+    private fun Report.localized(): Report {
+        val tr = uz.qarzdaftar.pro.design::tr
+        fun XCell.loc(): XCell = if (this is XCell.Text) XCell.Text(tr(v)) else this
+        return copy(
+            title = tr(title), subtitle = tr(subtitle), footer = footer?.let(tr),
+            columns = columns.map { it.copy(title = tr(it.title)) },
+            rows = rows.map { r -> r.map { it.loc() } }, totals = totals?.map { it.loc() },
+        )
+    }
+
+    suspend fun export(context: Context, report: Report, format: ExportFormat) {
+        val r = report.localized()
         val file = withContext(Dispatchers.IO) {
             val base = ShareFile.safeName("${r.title}_${LocalDate.now()}")
             val dir = ShareFile.reportsDir(context)

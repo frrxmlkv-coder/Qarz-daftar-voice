@@ -15,7 +15,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import uz.qarzdaftar.pro.design.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,7 +75,7 @@ fun openSmsApp(context: Context, phone: String, body: String): Boolean = try {
     context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$phone")).putExtra("sms_body", body).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     true
 } catch (e: ActivityNotFoundException) {
-    android.widget.Toast.makeText(context, "Telefonda SMS ilovasi topilmadi", android.widget.Toast.LENGTH_LONG).show()
+    android.widget.Toast.makeText(context, uz.qarzdaftar.pro.design.tr("Telefonda SMS ilovasi topilmadi"), android.widget.Toast.LENGTH_LONG).show()
     false
 }
 
@@ -83,6 +83,6 @@ fun dial(context: Context, phone: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
-        android.widget.Toast.makeText(context, "Qo'ng'iroq ilovasi topilmadi", android.widget.Toast.LENGTH_LONG).show()
+        android.widget.Toast.makeText(context, uz.qarzdaftar.pro.design.tr("Qo'ng'iroq ilovasi topilmadi"), android.widget.Toast.LENGTH_LONG).show()
     }
 }

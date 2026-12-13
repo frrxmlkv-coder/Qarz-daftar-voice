@@ -1,0 +1,734 @@
+# uz<TAB>ru. {} — o'zgaruvchi qism; {1},{2} — tartibni almashtirish. "~" bilan boshlansa — so'z (har qayerda almashtiriladi).
+Qarz eslatmalari	Напоминания о долгах
+To'lov muddati yaqinlashgan va o'tgan qarzlar	Долги с приближающимся и истёкшим сроком
+Ifoda noto'g'ri	Неверное выражение
+Nolga bo'lib bo'lmaydi	Деление на ноль невозможно
+Qavs yopilmagan	Скобка не закрыта
+Son noto'g'ri	Неверное число
+Bugun	Сегодня
+Ertaga	Завтра
+Kecha	Вчера
+Du	Пн
+Se	Вт
+Ch	Ср
+Pa	Чт
+Ju	Пт
+Sh	Сб
+Ya	Вс
+Mijoz (imzo)	Клиент (подпись)
+Sotuvchi (imzo)	Продавец (подпись)
+{}-sahifa · Qarz Daftar Pro · {}	Стр. {} · Qarz Daftar Pro · {}
+Ulashish	Поделиться
+Fayl ochilmadi	Не удалось открыть файл
+Rasm biriktirildi (#{})	Фото прикреплено (#{})
+Rasm o'chirildi (#{})	Фото удалено (#{})
+Rasm o'qilmadi	Не удалось прочитать фото
+Bu Qarz Daftar Pro zaxira fayli emas	Это не файл резервной копии Qarz Daftar Pro
+Faylga yozib bo'lmadi	Не удалось записать файл
+Faylni o'qib bo'lmadi	Не удалось прочитать файл
+Parol kamida 4 belgidan iborat bo'lsin	Пароль должен содержать не менее 4 символов
+Parol noto'g'ri yoki fayl buzilgan	Неверный пароль или файл повреждён
+Zaxira: {} mijoz, {} qarz, {} to'lov	Копия: клиентов {}, долгов {}, платежей {}
+Zaxiradan tiklandi: {} mijoz, {} qarz	Восстановлено из копии: клиентов {}, долгов {}
+Bu SMS matni Eskiz'da hali moderatsiyadan o'tmagan. Shablonni Eskiz kabinetida tasdiqlating.	Этот текст SMS ещё не прошёл модерацию в Eskiz. Утвердите шаблон в кабинете Eskiz.
+Eskiz balansida mablag' yetarli emas	Недостаточно средств на балансе Eskiz
+Eskiz faqat O'zbekiston raqamlariga (+998…) yuboradi	Eskiz отправляет только на номера Узбекистана (+998…)
+Eskiz login kiritilmagan	Не указан логин Eskiz
+Eskiz paroli kiritilmagan	Не указан пароль Eskiz
+Eskiz token qaytarmadi	Eskiz не вернул токен
+Eskiz xatosi ({})	Ошибка Eskiz ({})
+Eskiz'ga kirib bo'lmadi: login yoki parol noto'g'ri	Не удалось войти в Eskiz: неверный логин или пароль
+AQSh dollari	Доллар США
+Kurs ma'lumoti topilmadi	Данные о курсе не найдены
+Qozog'iston tengesi	Казахстанский тенге
+Rossiya rubli	Российский рубль
+Server javobi: {}	Ответ сервера: {}
+Xitoy yuani	Китайский юань
+Yevro	Евро
+Qorong'i	Тёмная
+Tizim bo'yicha	Как в системе
+Yorug'	Светлая
+SMS yuborish ruxsati berilmagan	Нет разрешения на отправку SMS
+Telefon raqami noto'g'ri	Неверный номер телефона
+Bekor	Отмена
+Orqaga	Назад
+Sabab	Причина
+Sana tanlash	Выбор даты
+Summa (so'm)	Сумма (сум)
+Tanlanmagan	Не выбрано
+Tanlash	Выбрать
+Tozalash	Очистить
+Akt-sverka (o'zaro hisob-kitob)	Акт сверки (взаиморасчёты)
+Barcha qarzdorlar	Все должники
+Berildi	Выдано
+Berilgan qarz	Выданный долг
+Butun davr	Весь период
+Farq	Разница
+Hisoblangan foiz	Начисленные проценты
+Holat	Статус
+Joriy qoldiq: mijozlardan olinadigan {},	Текущий остаток: получить с клиентов {},
+Kechikkan	Просрочено
+Keyingi muddat	Следующий срок
+Men qarzdor bo'lganlar	Кому должен я
+Men qarzdorman	Я должен
+Men qaytardim	Я вернул
+Mijoz	Клиент
+Mijoz topilmadi	Клиент не найден
+Muddat	Срок
+Muddati o'tganlar	Просроченные
+O'zaro qarzdorlik yo'q	Взаимной задолженности нет
+Operatsiya	Операция
+Ovozli	Голосом
+Oxirgi faollik	Последняя активность
+Oy	Месяц
+Oylik hisobot	Отчёт по месяцам
+Qarz (+)	Долг (+)
+Qarz berildi	Долг выдан
+Qarz olindi	Долг взят
+Qarz qaytarildi	Долг возвращён
+Qarzi	Долг
+Qarzlar ro'yxati	Список долгов
+Qaytarildi	Возвращено
+Qoldiq	Остаток
+Sana	Дата
+Summa	Сумма
+Telefon	Телефон
+To'langan	Оплачено
+To'lov (−)	Платёж (−)
+To'lov qabul qilindi	Платёж принят
+Turi	Тип
+Yakuniy natija: {}	Итог: {}
+Sana: {}	Дата: {}
+to'lanadigan {}	к оплате {}
+{} dan boshlab	начиная с {}
+Oxirgi {} oy · Sana: {}	Последние {} мес. · Дата: {}
+Sana: {} · {} ta mijoz · jami {}	Дата: {} · клиентов: {} · всего {}
+{}ning qarzi: {}	Долг клиента {}: {}
+{}ning {} oldidagi qarzi: {}	Долг {} перед {}: {}
+Kutilmoqda	Ожидается
+Qisman	Частично
+Bekor qilingan	Отменён
+Faol	Активный
+Foizsiz	Без процентов
+Kunlik foiz	Дневной процент
+Men berdim	Я дал
+Men oldim	Я взял
+Muddat o'tganda	При просрочке
+Muddat yaqinlashganda	При приближении срока
+Muddati o'tgan	Просрочен
+Muddati yaqin	Срок близко
+Oylik foiz	Месячный процент
+Qarz berilganda	При выдаче долга
+Qarz yopilganda	При закрытии долга
+Qisman to'langan	Частично оплачен
+To'lovdan keyin	После платежа
+Yangi	Новый
+Yopilgan	Закрыт
+Ismni kiriting	Введите имя
+Mijozda ochiq qarz bor. Avval qarzlarni yoping yoki arxivlang	У клиента есть открытый долг. Сначала закройте долги или отправьте в архив
+Bekor qilingan qarzga to'lov qabul qilinmaydi	По отменённому долгу платёж не принимается
+Bo'lak muddati qarz sanasidan oldin bo'lishi mumkin emas	Срок части не может быть раньше даты долга
+Bo'laklar yig'indisi qarz summasiga teng emas	Сумма частей не равна сумме долга
+Bu mijozda ochiq qarz yo'q	У этого клиента нет открытых долгов
+Bu qarz allaqachon yopilgan	Этот долг уже закрыт
+Foiz stavkasini kiriting	Введите процентную ставку
+Har bir bo'lak summasi musbat bo'lishi kerak	Сумма каждой части должна быть больше нуля
+Muddat qarz sanasidan oldin bo'lishi mumkin emas	Срок не может быть раньше даты долга
+Qarz sanasi kelajakda bo'lishi mumkin emas	Дата долга не может быть в будущем
+Qarz to'liq yopildi	Долг полностью закрыт
+Qarz topilmadi	Долг не найден
+Qaytarish muddati qarz sanasidan oldin bo'lishi mumkin emas	Срок возврата не может быть раньше даты долга
+Sababini yozing	Укажите причину
+Summa juda katta	Сумма слишком большая
+Summa noldan katta bo'lishi kerak	Сумма должна быть больше нуля
+To'lov qoldiqdan ({}) ko'p bo'lishi mumkin emas	Платёж не может превышать остаток ({})
+To'lov sanasi kelajakda bo'lishi mumkin emas	Дата платежа не может быть в будущем
+To'lov sanasi qarz sanasidan oldin bo'lishi mumkin emas	Дата платежа не может быть раньше даты долга
+To'lov summasi noldan katta bo'lishi kerak	Сумма платежа должна быть больше нуля
+To'lov topilmadi	Платёж не найден
+To'lov umumiy qoldiqdan ({}) ko'p	Платёж больше общего остатка ({})
+Galereyadan	Из галереи
+Kamera	Камера
+O'chirish	Удалить
+Rasm butunlay o'chiriladi.	Фото будет удалено навсегда.
+Rasm qo'shish	Добавить фото
+Rasm saqlanmadi: {}	Фото не сохранено: {}
+Rasmlar va hujjatlar ({})	Фото и документы ({})
+Rasmni o'chirasizmi?	Удалить фото?
+Rasmni ulashish	Поделиться фото
+Tilxat, chek yoki hujjat rasmini biriktiring	Прикрепите фото расписки, чека или документа
+Yopish	Закрыть
+Diqqat: tiklashda hozirgi barcha ma'lumotlar zaxiradagi ma'lumotlar bilan almashtiriladi.	Внимание: при восстановлении все текущие данные будут заменены данными из копии.
+Hozirgi barcha mijozlar, qarzlar va to'lovlar o'chirilib, zaxiradagilar yoziladi. Avval joriy holatning zaxirasini olishni tavsiya qilamiz.	Все текущие клиенты, долги и платежи будут удалены и заменены данными из копии. Рекомендуем сначала сделать копию текущего состояния.
+Ma'lumotlarni tiklash	Восстановление данных
+Ma'lumotlarni tiklaysizmi?	Восстановить данные?
+Oxirgi zaxira:	Последняя копия:
+Parol	Пароль
+Parolni takrorlang	Повторите пароль
+Parolni unutmang — usiz faylni ochib bo'lmaydi.	Не забудьте пароль — без него файл не открыть.
+Saqlash	Сохранить
+Tiklandi: {} mijoz, {} qarz, {} to'lov	Восстановлено: клиентов {}, долгов {}, платежей {}
+Tiklash	Восстановить
+Xatolik	Ошибка
+Zaxira fayli siz kiritgan parol bilan AES-256 orqali shifrlanadi. Faylni Telegram, Google Drive yoki fleshkaga saqlab qo'ying.	Файл копии шифруется по AES-256 вашим паролем. Сохраните его в Telegram, Google Drive или на флешку.
+Zaxira faylidan tiklash	Восстановить из файла копии
+Zaxira nusxasi	Резервная копия
+Zaxira nusxasini yaratish	Создать резервную копию
+Zaxira paroli	Пароль копии
+Zaxira parolini kiriting	Введите пароль копии
+Zaxira saqlandi: {} mijoz, {} qarz, {} to'lov	Копия сохранена: клиентов {}, долгов {}, платежей {}
+hali olinmagan	ещё не создавалась
+Bu kunga to'lov • Bulutli zaxira va bir nechta telefonda ishlash	• Облачная копия и работа на нескольких телефонах
+belgilanmagan	На этот день платежей нет
+Keyingi oy	Следующий месяц
+Muddati o'tganlar ({}) · {}	Просроченные ({}) · {}
+Oldingi oy	Предыдущий месяц
+To'lov muddatlari	Сроки платежей
+{}-bo'lak / {}	Часть {} / {}
+· {} ta SMS yuborildi	· отправлено SMS: {}
+Muddati o'tgan: {}, yaqinlashgan: {}	Просрочено: {}, скоро срок: {}
+• {}: {} (muddati yaqin)	• {}: {} (срок близко)
+↩ Siz {}ga: {}	↩ Вы должны {}: {}
+⚠ {}: {} (muddati o'tgan)	⚠ {}: {} (просрочено)
+Arxiv va o'chirilganlar	Архив и удалённые
+Arxivlangan mijozlar ({})	Клиенты в архиве ({})
+O'chirilgan mijozlar ({})	Удалённые клиенты ({})
+O'chirilgan: {}	Удалён: {}
+Yo'q	Нет
+Akt-sverka (Excel)	Акт сверки (Excel)
+Akt-sverka (PDF)	Акт сверки (PDF)
+Arxivda	В архиве
+Arxivdan chiqarish	Вернуть из архива
+Arxivlash	В архив
+Eng yaqin muddat	Ближайший срок
+Faqat ochiq qarzi bo'lmagan mijozni o'chirish mumkin. Yozuvlar saqlanadi, «Arxiv» bo'limidan tiklash mumkin.	Удалить можно только клиента без открытых долгов. Записи сохранятся, восстановить можно в разделе «Архив».
+Guruh: {}	Группа: {}
+Jami berilgan qarz	Всего выдано в долг
+Menyu	Меню
+Mijozni o'chirasizmi?	Удалить клиента?
+Ochiq ({})	Открытые ({})
+Ochiq qarz yo'q	Открытых долгов нет
+Oxirgi operatsiya	Последняя операция
+Qarz berish	Дать в долг
+Qarzimni qaytardim	Я вернул долг
+Qarzimni qaytarish	Вернуть мой долг
+Qo'ng'iroq	Позвонить
+Qolgan qarz (sizga)	Остаток долга (вам)
+Siz unga qarzdorsiz	Вы ему должны
+Tahrirlash	Изменить
+Tarix	История
+To'lov olish	Принять платёж
+To'lov qabul qilish	Принять платёж
+Undan qarz oldim	Взял у него в долг
+Yopilgan qarz yo'q	Закрытых долгов нет
+Yozuv yo'q	Записей нет
+Guruh (masalan: Qo'shnilar, Ulgurji)	Группа (например: Соседи, Опт)
+Guruhlar	Группы
+Ism-familiya *	Имя и фамилия *
+Izoh	Примечание
+Manzil	Адрес
+Mijozni tahrirlash	Изменить клиента
+Qarz va to'lovdan keyin SMS yuborishni taklif qilish	Предлагать отправить SMS после долга и платежа
+Qo'shimcha telefon	Доп. телефон
+SMS eslatmalar	SMS-напоминания
+Yangi mijoz	Новый клиент
+— Guruhsiz —	— Без группы —
+Arxiv	Архив
+Barcha guruhlar	Все группы
+Daftardan import	Импорт из тетради
+Hech narsa topilmadi	Ничего не найдено
+Ism yoki telefon raqam…	Имя или номер телефона…
+Mijozlar ({})	Клиенты ({})
+Mijozlar yo'q	Клиентов нет
+Qarz yo'q	Долгов нет
+Qidiruv yoki filtrni o'zgartiring.	Измените поиск или фильтр.
+Saralash	Сортировка
+Yangi mijoz qo'shing yoki ovoz bilan qarz yozing — mijoz avtomatik qo'shiladi.	Добавьте клиента или запишите долг голосом — клиент добавится автоматически.
+muddat: {}	срок: {}
+({} qism)	({} частей)
+Akt-sverka yaratilmadi: {}	Акт сверки не создан: {}
+Arxivdan chiqarildi	Возвращён из архива
+Arxivlandi	Отправлен в архив
+Hammasi	Все
+Ism bo'yicha	По имени
+Mijoz o'chirildi (Arxiv bo'limidan tiklash mumkin)	Клиент удалён (можно восстановить в разделе «Архив»)
+Mijozning telefon raqami kiritilmagan	У клиента не указан телефон
+Qarz bo'yicha	По долгу
+Qarzdorlar	Должники
+SMS yuborildi	SMS отправлено
+SMS yuborilmadi: {}	SMS не отправлено: {}
+To'lov saqlandi. Qoldiq: {}	Платёж сохранён. Остаток: {}
+Bosh sahifa kartochkalari	Карточки главной
+Bugun qaytarildi	Возвращено сегодня
+Daftar hali bo'sh	Тетрадь пока пуста
+Eng katta qarzdorlar	Крупнейшие должники
+Eski daftarni rasmdan ko'chirish	Перенести старую тетрадь по фото
+Jami: {}	Всего: {}
+Kartochkalarni sozlash	Настроить карточки
+Men to'lashim kerak	Я должен заплатить
+Mijozlardan olinadigan	Получить с клиентов
+Mikrofonni bosib «Alisherga 50 ming qarz yoz» deng yoki qo'lda qarz qo'shing.	Нажмите микрофон и скажите «Алишеру 50 тысяч в долг» или добавьте долг вручную.
+Qarz qo'shish	Добавить долг
+Qarzlar dinamikasi — 6 oy	Динамика долгов — 6 мес.
+Qaytarilgan	Возвращено
+Qaytarilgan qarzlar — oxirgi 7 kun	Возвращённые долги — последние 7 дней
+Siz qarzdorsiz	Вы должны
+Sizga qarzdor	Должны вам
+Sof qarz holati	Чистый баланс долгов
+Yaqinlashayotgan to'lovlar	Ближайшие платежи
+berildi: {} · to'landi: {}	выдано: {} · оплачено: {}
+{} ta kishiga	людям: {}
+{} ta mijoz	клиентов: {}
+{} ta qarz	долгов: {}
+Boshqalarga to'lanadigan qarz	Долг к оплате другим
+Bugungi tushum va to'lovlar	Поступления и платежи сегодня
+Kunlik qaytarilgan qarz (7 kun)	Возвращено по дням (7 дней)
+Mijozlardan olinadigan qarz	Долг к получению с клиентов
+Muddati o'tgan qarzlar	Просроченные долги
+Qarzlar dinamikasi (6 oy)	Динамика долгов (6 мес.)
+· ovozli	· голосом
+· to'langan {}	· оплачено {}
+Asosiy qarz	Основной долг
+Asosiy qarzdan to'langan	Оплачено из основного долга
+Bekor qilingan: {}	Отменён: {}
+Bekor qilish	Отменить
+Bo'lib to'lash jadvali ({}/{})	График рассрочки ({}/{})
+Bo'lib to'lash jadvali bor — muddatlar jadval bo'yicha.	Есть график рассрочки — сроки по графику.
+Foizdan to'langan	Оплачено из процентов
+Hali to'lov yo'q	Платежей пока нет
+Jami to'langan	Всего оплачено
+Kechikkan bo'laklar: {}	Просроченные части: {}
+Keyingi to'lov	Следующий платёж
+Manba	Источник
+Mijoz profili	Профиль клиента
+Muddat va izoh	Срок и примечание
+Muddat va izohni o'zgartirish	Изменить срок и примечание
+O'zgarishlar tarixi (audit)	История изменений (аудит)
+Olingan:	Взято:
+Ovozli buyruq	Голосовая команда
+Oxirgi muddat	Крайний срок
+Qarz	Долг
+Qarz o'chirilmaydi — «bekor qilingan» deb belgilanadi va hisob-kitobdan chiqariladi. Audit jurnalida saqlanadi.	Долг не удаляется — он помечается как «отменён» и исключается из расчётов. Запись сохраняется в журнале аудита.
+Qarz:	Долг:
+Qarzni bekor qilasizmi?	Отменить долг?
+Qarzni bekor qilish	Отменить долг
+Qaytarish muddati	Срок возврата
+Qo'lda	Вручную
+Qolgan qarz	Остаток долга
+Qolgan: asosiy / foiz	Остаток: основной / проценты
+SMS eslatma	SMS-напоминание
+Summani o'zgartirib bo'lmaydi: noto'g'ri qarzni bekor qilib, yangisini yozing.	Сумму изменить нельзя: отмените неверный долг и запишите новый.
+To'lov qilish	Сделать платёж
+To'lovlar ({})	Платежи ({})
+To'lovni bekor qilasizmi?	Отменить платёж?
+To'lovni bekor qilish	Отменить платёж
+{} to'lov bekor qilinadi va qoldiq qayta hisoblanadi.	Платёж {} будет отменён, остаток пересчитается.
+Bu bo'limda hozircha yozuv yo'q.	В этом разделе пока нет записей.
+Men berganlarim	Я дал
+Men olganlarim	Я взял
+Mijoz bo'yicha qidirish…	Поиск по клиенту…
+Qarzlar	Долги
+To'langan {} / {}	Оплачено {} / {}
+Yangi qarz	Новый долг
+{} ta qarz · qoldiq {}	долгов: {} · остаток {}
+Bo'laklar soni 2 dan 60 gacha bo'lsin	Количество частей — от 2 до 60
+Foiz stavkasi noto'g'ri	Неверная процентная ставка
+Mijozni tanlang yoki ismini yozing	Выберите клиента или введите имя
+Ochiq	Открытые
+Qarz bekor qilindi	Долг отменён
+Saqlandi	Сохранено
+Summani kiriting	Введите сумму
+To'lov bekor qilindi	Платёж отменён
+1 hafta	1 неделя
+1 oy	1 месяц
+2 hafta	2 недели
+3 oy	3 месяца
+Birinchi to'lov	Первый платёж
+Bo'lib to'lash	Рассрочка
+Foiz	Процент
+Izoh (mahsulot, sabab…)	Примечание (товар, причина…)
+Kimdan?	У кого?
+Kimga? (mijoz)	Кому? (клиент)
+Kunlik stavka, %	Дневная ставка, %
+Men qarz berdim	Я дал в долг
+Men qarz oldim	Я взял в долг
+Necha oyga	На сколько месяцев
+Oddiy foiz: oyiga taxminan {}. To'lov avval foizni, keyin asosiy qarzni yopadi.	Простой процент: около {} в месяц. Платёж сначала гасит проценты, затем основной долг.
+Oylik stavka, %	Месячная ставка, %
+Qarzni oylik bo'laklarga bo'lish (jadval bilan)	Разбить долг на ежемесячные части (с графиком)
+Ro'yxatdan tanlang yoki yangi mijoz qo'shiladi	Выберите из списка или будет добавлен новый клиент
+Summani va bo'laklar sonini kiriting (2–60)	Введите сумму и количество частей (2–60)
+Tanlandi	Выбран
+Izoh (ixtiyoriy)	Примечание (необязательно)
+Qoldiq: {}	Остаток: {}
+Qoldiqdan ko'p bo'lishi mumkin emas	Не может превышать остаток
+To'liq	Полностью
+To'lov sanasi	Дата платежа
+Yarmi	Половина
+Boshlash	Начать
+Davom etish	Продолжить
+Do'kon ma'lumotlari	Данные магазина
+Do'kon nomi (SMS oxirida chiqadi)	Название магазина (в конце SMS)
+Do'kon va tadbirkorlar uchun qarzlarni boshqarish. Internetsiz ishlaydi.	Учёт долгов для магазинов и предпринимателей. Работает без интернета.
+Himoya	Защита
+Ilovani PIN-kod bilan himoyalashni tavsiya qilamiz — moliyaviy ma'lumotlar begona qo'lga tushmasin.	Рекомендуем защитить приложение PIN-кодом, чтобы финансовые данные не попали в чужие руки.
+Ismingiz	Ваше имя
+Muddati yaqin va o'tgan qarzlar haqida eslatma	Напоминания о близких и просроченных сроках
+Muddatlarni nazorat qiling	Контролируйте сроки
+O'zbek tili	Узбекский язык
+Ovoz bilan yozing	Записывайте голосом
+Ovozli Qarz Daftar Pro	Голосовой Qarz Daftar Pro
+Ovozli buyruqlar tili	Язык голосовых команд
+PIN'siz davom etish	Продолжить без PIN
+PIN-kod o'rnatish	Установить PIN-код
+Qadam {} / 3	Шаг {} / 3
+Shifrlangan baza, PIN-kod va barmoq izi	Зашифрованная база, PIN-код и отпечаток пальца
+Tayyor	Готово
+Tayyor shablonlar, tarix va takrorlanishdan himoya	Готовые шаблоны, история и защита от повторов
+Xavfsiz	Безопасно
+«Alisherga 50 ming qarz yoz» — tasdiqlab saqlaysiz	«Алишеру 50 тысяч в долг» — подтверждаете и сохраняете
+✓ PIN-kod o'rnatildi	✓ PIN-код установлен
+1 yil	1 год
+30 kun	30 дней
+Hisobot yaratilmadi: {}	Отчёт не создан: {}
+Hisobotlar	Отчёты
+Ma'lumot yo'q	Нет данных
+{} oy	{} мес.
+… yana {} qator (to'liq – PDF/Excel'da)	… ещё строк: {} (полностью — в PDF/Excel)
+Qator qo'shish	Добавить строку
+Aniq, alohida qatorlarda yozilgan yozuvlar yaxshi o'qiladi. Internet kerak emas.	Лучше распознаются чёткие записи на отдельных строках. Интернет не нужен.
+Daftar rasmlari	Фото тетради
+Daftardan import: {}	Импорт из тетради: {}
+Import qilingan qo'lda yozilgan varaqlarning asl rasmlari.	Оригинальные фото импортированных рукописных листов.
+Ism	Имя
+Men ularga qarzdorman	Я им должен
+Qarz sanasi	Дата долга
+Qo'lda yozilgan daftarni ko'chiring	Перенесите рукописную тетрадь
+Rasmda yozuv topilmadi. Varaqni yorug' joyda, tekis va yaqinroqdan suratga oling.	На фото не найден текст. Снимите лист ровно, при хорошем свете и поближе.
+Rasmlar	Фото
+Rasmni o'qib bo'lmadi: {}	Не удалось прочитать фото: {}
+Saqlash uchun kamida bitta to'liq qatorni belgilang	Отметьте хотя бы одну заполненную строку
+Saqlash: {} ta qarz · {}	Сохранить: долгов {} · {}
+Saqlashda xato: {}	Ошибка сохранения: {}
+Suratga olish	Сфотографировать
+Ular menga qarzdor	Они мне должны
+Varaqni tekis, yorug' joyda suratga oling. Ilova «ism — summa» qatorlarini o'qiydi, siz tekshirib saqlaysiz.	Сфотографируйте лист ровно, при хорошем свете. Приложение прочитает строки «имя — сумма», вы проверите и сохраните.
+Yozuvlar o'qilmoqda…	Распознаём записи…
+mavjud mijoz	есть в базе
+yangi mijoz	новый клиент
+{} ta qarz import qilindi	Импортировано долгов: {}
+{} ta qarz saqlandi	Сохранено долгов: {}
+{} ta qator topildi. Noto'g'risini tuzating yoki belgini olib tashlang.	Найдено строк: {}. Исправьте ошибки или снимите отметку.
+Barmoq izi	Отпечаток пальца
+Ko'p xato urinish. {} soniyadan keyin qayta urinib ko'ring	Слишком много попыток. Повторите через {} сек.
+Xayrli kech	Добрый вечер
+Xayrli kun	Добрый день
+Xayrli tong	Доброе утро
+Xayrli tun	Доброй ночи
+· PIN-kodni kiriting	· Введите PIN-код
+1 daqiqadan keyin	Через 1 минуту
+15 daqiqadan keyin	Через 15 минут
+5 daqiqadan keyin	Через 5 минут
+Avtomatik qulflash	Автоблокировка
+Barmoq izi / yuz bilan kirish	Вход по отпечатку / лицу
+Barmoq izi bilan kirish	Вход по отпечатку
+Bu kod juda oson. Boshqasini tanlang	Слишком простой код. Выберите другой
+Bu telefonda biometrika sozlanmagan	На этом телефоне биометрия не настроена
+Darhol	Сразу
+Ekran tasvirini himoyalash	Защита экрана
+Kodlar mos kelmadi. Qaytadan boshlang	Коды не совпали. Начните заново
+Ma'lumotlar himoyasi	Защита данных
+O'chiq	Выкл.
+PIN-kod bilan himoya	Защита PIN-кодом
+PIN-kod noto'g'ri	Неверный PIN-код
+PIN-kod o'chirildi	PIN-код отключён
+PIN-kod o'rnatildi/o'zgartirildi	PIN-код установлен/изменён
+PIN-kodni o'zgartirish	Сменить PIN-код
+PIN-kodni tasdiqlang	Подтвердите PIN-код
+PIN-kodni tiklash	Сброс PIN-кода
+PIN-kodni unutdingizmi?	Забыли PIN-код?
+Skrinshot olishni taqiqlash va so'nggi ilovalar ro'yxatida ma'lumotlarni yashirish	Запрет скриншотов и скрытие данных в списке недавних приложений
+Telefon biometrikasi	Биометрия телефона
+Tushunarli	Понятно
+Xavfsizlik	Безопасность
+Xavfsizlik uchun PIN-kodni ilova ichida tiklab bo'lmaydi — aks holda begona odam ham kira olardi.	В целях безопасности PIN-код нельзя сбросить внутри приложения — иначе войти мог бы и посторонний.
+Xuddi shu kodni yana bir marta kiriting	Введите тот же код ещё раз
+Yangi PIN-kod	Новый PIN-код
+Yoqilgan	Вкл.
+{} xonali kod o'ylab toping. Tug'ilgan yil yoki 1234 kabi oson kodlardan saqlaning.	Придумайте код из {} цифр. Избегайте простых кодов вроде года рождения или 1234.
+• 5 marta noto'g'ri PIN – vaqtincha bloklash.	• 5 неверных PIN — временная блокировка.
+• 5 marta xato kiritilganda ilova vaqtincha bloklanadi.	• После 5 ошибок приложение временно блокируется.
+• Agar zaxira nusxangiz bo'lsa: ilovani o'chirib qayta o'rnating va «Zaxira nusxasi → Tiklash» orqali ma'lumotlarni qaytaring.	• Если есть резервная копия: переустановите приложение и верните данные через «Резервная копия → Восстановить».
+• Barmoq izi orqali kiring va Xavfsizlik bo'limida yangi PIN o'rnating.	• Войдите по отпечатку и задайте новый PIN в разделе «Безопасность».
+• Ma'lumotlar bazasi SQLCipher (AES-256) bilan shifrlangan, kalit Android Keystore'da saqlanadi.	• База данных зашифрована SQLCipher (AES-256), ключ хранится в Android Keystore.
+• PIN-kod ochiq holda saqlanmaydi (PBKDF2 xesh).	• PIN-код не хранится в открытом виде (хеш PBKDF2).
+• Qarz va to'lovlar o'chirilmaydi, bekor qilinadi – audit jurnalida saqlanadi.	• Долги и платежи не удаляются, а отменяются — запись остаётся в журнале аудита.
+• Zaxira fayli parol bilan shifrlanadi.	• Файл копии шифруется паролем.
+Agar o'zbek tili uchun oflayn paket bo'lmasa, ovozni tanish uchun internet kerak bo'ladi. Qolgan barcha funksiyalar internetsiz ishlaydi.	Если нет офлайн-пакета узбекского языка, для распознавания голоса нужен интернет. Все остальные функции работают без интернета.
+Arxiv va o'chirilgan mijozlar	Архив и удалённые клиенты
+Audit jurnali	Журнал аудита
+Avtomatik yuborish	Автоотправка
+Avval Eskiz login va parolini kiriting	Сначала введите логин и пароль Eskiz
+Barcha qarzlar	Все долги
+Barcha yaratish, o'zgartirish, bekor qilish va tiklash amallari. Jurnal tahrirlanmaydi.	Все действия создания, изменения, отмены и восстановления. Журнал не редактируется.
+Bu qurilmada SIM-karta/telefon moduli yo'q	На этом устройстве нет SIM-карты/модуля телефона
+Daftardan import (rasm orqali)	Импорт из тетради (по фото)
+Dizayn	Оформление
+Do'kon nomi	Название магазина
+Eskiz email	Email Eskiz
+Eskiz har bir SMS shablonini moderatsiyadan o'tkazadi: «SMS shablonlari»dagi matnlarni Eskiz kabinetida tasdiqlating.	Eskiz модерирует каждый шаблон SMS: утвердите тексты из «Шаблонов SMS» в кабинете Eskiz.
+Eskiz.uz SMS xizmati (internet orqali)	SMS-сервис Eskiz.uz (через интернет)
+Eslatmalar	Напоминания
+Faqat «SMS eslatmalar» yoqilgan va telefoni kiritilgan mijozlarga yuboriladi. Har bir SMS «SMS tarixi»da saqlanadi.	Отправляется только клиентам с включёнными «SMS-напоминаниями» и указанным телефоном. Каждое SMS сохраняется в «Истории SMS».
+Google ovoz oynasidan foydalanish	Использовать окно Google
+Har kuni avtomatik eslatma (09:00)	Автонапоминание каждый день (09:00)
+Hisobotlar (PDF, Excel)	Отчёты (PDF, Excel)
+Hozircha yozuv yo'q	Записей пока нет
+Ilova haqida	О приложении
+Ilova ichidagi tanish ishlamasa yoqing (ba'zi Samsung va boshqa telefonlarda kerak)	Включите, если распознавание в приложении не работает (нужно на некоторых Samsung и других)
+Internetsiz ishlash uchun: Telefon sozlamalari → Google → Ovoz → Oflayn nutqni tanish → kerakli tilni yuklab oling.	Для работы без интернета: Настройки телефона → Google → Голос → Офлайн-распознавание → скачайте нужный язык.
+Javob ovozi	Голос ответа
+Jo'natuvchi nomi (nickname)	Имя отправителя (nickname)
+Keyingi bosqichlar	Следующие этапы
+Ko'proq	Ещё
+Ko'proq ovoz kerak bo'lsa: telefon Sozlamalari → Tizim → Til va kiritish → Matnni nutqqa aylantirish → Google → ovoz ma'lumotlarini o'rnatish.	Если нужно больше голосов: Настройки → Система → Язык и ввод → Синтез речи → Google → установить голосовые данные.
+Kunlik eslatma (09:00)	Ежедневное напоминание (09:00)
+Muddati o'tgan qarzdorlarga – 3 kunda bir marta; ertaga to'lashi kerak bo'lganlarga – bir marta. Kuniga ko'pi bilan 25 ta SMS.	Просрочившим — раз в 3 дня; тем, кому платить завтра, — один раз. Не более 25 SMS в день.
+Muddati yaqin va o'tgan qarzlar haqida bildirishnoma	Уведомление о близких и просроченных сроках
+Natijani ovoz bilan aytish (telefonda o'zbek yoki rus ovozi bo'lsa)	Озвучивать результат (если в телефоне есть узбекский или русский голос)
+Nutqni tanish tili	Язык распознавания
+O'zbek ovozini o'rnatish	Установить узбекский голос
+Ohang: {}%	Тон: {}%
+Ovoz	Голос
+Ovozli javob	Голосовой ответ
+Ovozli yordamchi	Голосовой помощник
+Parol (o'zgartirish uchun)	Пароль (для изменения)
+Parol / API kalit	Пароль / API-ключ
+Profil	Профиль
+Qayta tekshirish	Проверить снова
+RHVoice o'rnatilgan, lekin o'zbek ovozi yuklanmagan. RHVoice'ni ochib, «O'zbek» tilidagi ovozni yuklab oling.	RHVoice установлен, но узбекский голос не загружен. Откройте RHVoice и скачайте голос «Узбекский».
+RHVoice'ni ochish	Открыть RHVoice
+Ruxsat berilmadi — SMS ilovasi orqali yuborish rejimi qoladi	Разрешение не дано — остаётся отправка через приложение SMS
+SMS ilovasini ochmasdan, Eskiz orqali bir tugma bilan yuboriladi	Отправка одной кнопкой через Eskiz, без приложения SMS
+SMS ilovasini ochmasdan, bir tugma bilan yuboriladi (SIM-kartangizdan, operator narxida)	Отправка одной кнопкой без приложения SMS (с вашей SIM-карты, по тарифу оператора)
+SMS shablonlari	Шаблоны SMS
+SMS tarixi	История SMS
+Saqlash va tekshirish	Сохранить и проверить
+Sinash	Проверить
+Sinov uchun raqam	Номер для проверки
+Sozlama	Настройка
+Sozlamalar	Настройки
+Sozlamalar (dizayn, til, ovoz)	Настройки (оформление, язык, голос)
+Standart ovoz	Стандартный голос
+Tayyor bo'limlar	Готовые разделы
+Tekshirilmoqda…	Проверяем…
+Telefon SIM-kartasidan	С SIM-карты телефона
+Telefonda o'zbek/rus ovozi topilmadi	В телефоне нет узбекского/русского голоса
+Telefoningizda o'zbek ovozi yo'q — javob ruscha talaffuzda aytiladi. Bepul RHVoice o'rnating.	В телефоне нет узбекского голоса — ответ звучит с русским произношением. Установите бесплатный RHVoice.
+Tezlik: {}%	Скорость: {}%
+To'lov	Платёж
+To'lov muddatlari (kalendar)	Сроки платежей (календарь)
+Uzish	Отключить
+Versiya {}	Версия {}
+Xavfsizlik (PIN, barmoq izi)	Безопасность (PIN, отпечаток)
+Yuborilmoqda…	Отправляем…
+Yuborish usuli	Способ отправки
+Yumshoq ayol ovozi uchun ohangni 110–120% ga qo'ying.	Для мягкого женского голоса поставьте тон 110–120%.
+Zaxira nusxasi va tiklash	Резервная копия и восстановление
+eskiz.uz saytida ro'yxatdan o'ting va balansni to'ldiring. Login – email, parol – kabinetdagi API kalit (secret key).	Зарегистрируйтесь на eskiz.uz и пополните баланс. Логин — email, пароль — API-ключ (secret key) из кабинета.
+▶  Sinab eshitish	▶  Прослушать
+✓ Javob o'zbek tilida aytiladi	✓ Ответ звучит на узбекском
+✓ Sinov SMS yuborildi	✓ Тестовое SMS отправлено
+✓ Ulandi. Balans: {}	✓ Подключено. Баланс: {}
+Bu turdagi SMS oxirgi 24 soatda allaqachon yuborilgan.	Такое SMS уже отправлялось за последние 24 часа.
+Kimga: {}	Кому: {}
+Qo'ng'iroq ilovasi topilmadi	Приложение для звонков не найдено
+SMS ilovasida ochish	Открыть в приложении SMS
+Telefonda SMS ilovasi topilmadi	В телефоне нет приложения SMS
+To'g'ridan-to'g'ri yuboriladi	Отправится напрямую
+Yuborish	Отправить
+{} belgi · taxminan {} ta SMS (kirill/apostrof bilan 70 belgidan)	Символов: {} · примерно SMS: {} (с кириллицей/апострофом — по 70 символов)
+Asl holiga	Сбросить
+Hali SMS yuborilmagan	SMS ещё не отправлялись
+O'rinbosarlar: [ism], [summa], [qoldiq], [sana], [dokon]. SMS telefoningizdagi SMS ilovasi orqali,	Подстановки: [ism] — имя, [summa] — сумма, [qoldiq] — остаток, [sana] — дата, [dokon] — магазин. SMS отправляется через приложение SMS телефона
+siz tasdiqlaganingizdan keyin yuboriladi; narx operator tarifiga bog'liq.	после вашего подтверждения; цена зависит от тарифа оператора.
+Qarz yozish	Записать долг
+Kalkulyator	Калькулятор
+$ → so'm	$ → сум
+≈ $ {}  (1 $ = {} so'm)	≈ $ {}  (1 $ = {} сум)
+1 AQSh dollari	1 доллар США
+Almashtirish	Поменять
+Bozor yoki do'koningiz kursini kiriting. Konvertor shu kursni ishlatadi. Bo'sh qoldirsangiz – Markaziy bank kursi.	Введите курс рынка или вашего магазина. Конвертер будет использовать его. Если оставить пустым — курс ЦБ.
+Dollar	Доллар
+Internet yo'q yoki sayt javob bermadi — oxirgi saqlangan kurs ko'rsatilmoqda	Нет интернета или сайт не ответил — показан последний сохранённый курс
+Konvertor	Конвертер
+Kurs hali yuklanmagan. Internetni yoqib, ↻ tugmasini bosing.	Курс ещё не загружен. Включите интернет и нажмите ↻.
+Kurs kerak	Нужен курс
+Kurs yangilandi	Курс обновлён
+Kurs yuklanmagan	Курс не загружен
+Markaziy bank kursi · {}	Курс ЦБ · {}
+Markaziy bank kurslari	Курсы ЦБ
+O'z kursimni kiritish	Ввести свой курс
+O'z kursingiz (1 $)	Ваш курс (1 $)
+O'z kursingiz · rasmiy: {}	Ваш курс · официальный: {}
+Rasmiy kurs	Официальный курс
+So'm	Сум
+Valyuta kursi	Курс валют
+Yangilangan: {} · Manba: O'zbekiston Respublikasi Markaziy banki (cbu.uz)	Обновлено: {} · Источник: Центральный банк Республики Узбекистан (cbu.uz)
+Yangilash	Обновить
+Yuklanmoqda…	Загрузка…
+Akmal bugun 100 ming so'm to'ladi	Акмал сегодня заплатил 100 тысяч
+Aliyev Aliga 500 ming so'm qarz yoz	Алиеву Али 500 тысяч в долг
+Aliyevning qancha qarzi qoldi?	Сколько должен Алиев?
+Bosib gapiring	Нажмите и говорите
+Eng ko'p qarzdor beshta mijozni ko'rsat	Покажи пять крупнейших должников
+Ertaga to'lashi kerak bo'lganlarni ko'rsat	Покажи, кто платит завтра
+Gapirish	Говорить
+Muddati o'tgan qarzlarni ko'rsat	Покажи просроченные долги
+Namunalar (bosing – sinab ko'ring)	Примеры (нажмите — попробуйте)
+O'zbekcha (lotin/kirill) va ruscha. Har bir pul operatsiyasi saqlashdan oldin tasdiqlanadi.	Узбекский (латиница/кириллица) и русский. Каждая денежная операция подтверждается перед сохранением.
+Oxirgi buyruqlar	Последние команды
+Sardorga 1 million qarz, 10 kunga	Сардору 1 миллион в долг на 10 дней
+Valiyevdan 200 ming so'm qarz oldim	Взял в долг у Валиева 200 тысяч
+Yoki buyruqni yozing	Или напишите команду
+Alisherga 50 ming qarz	Алишеру 50 тысяч в долг
+Gapiring…	Говорите…
+Google oynasi	Окно Google
+Ko'rish	Открыть
+Masalan: «Alisherga 50 ming qarz yoz», «Akmal 100 ming to'ladi», «Aliyevning qarzi qancha?»	Например: «Алишеру 50 тысяч в долг», «Акмал заплатил 100 тысяч», «Сколько должен Алиев?»
+Mavjud mijoz	Существующий клиент
+Ochish	Открыть
+Qarz berdim	Дал в долг
+Qarz oldim	Взял в долг
+Qaysi mijoz?	Какой клиент?
+Qayta aytish	Повторить
+Qayta gapirish	Сказать снова
+Tasdiqlang	Подтвердите
+To'lov oldim	Получил платёж
+To'lov uchun mavjud mijoz kerak	Для платежа нужен существующий клиент
+To'xtatish	Стоп
+Xuddi shu buyruq hozirgina bajarilgan. Takror yozilmayotganiga ishonch hosil qiling.	Такая же команда только что выполнена. Убедитесь, что это не повтор.
+Yangi mijoz qo'shiladi	Будет добавлен новый клиент
+qarzi {}	долг {}
+yoki buyruqni yozing:	или напишите команду:
+Barcha mijozlar	Все клиенты
+Bu ismli {} ta mijoz bor. Keraklisini tanlang.	Клиентов с таким именем: {}. Выберите нужного.
+Bu kunga to'lov yo'q	На этот день платежей нет
+Bugun to'lanishi kerak	К оплате сегодня
+Bunday mijoz topilmadi	Такой клиент не найден
+Buyruq tushunilmadi	Команда не понята
+Eng katta qarzdor {}, {}	Крупнейший должник {}, {}
+Eng katta {} qarzdor	Крупнейшие должники: {}
+Ertaga to'lanishi kerak	К оплате завтра
+Google ovoz oynasi ochilmoqda…	Открываем голосовое окно Google…
+Kalendarni ochish	Открыть календарь
+Kimga? Mijoz ismini tanlang yoki yozing.	Кому? Выберите или введите имя клиента.
+Mijozlar	Клиенты
+Mijozni ochish	Открыть клиента
+Mijozni ro'yxatdan tanlang	Выберите клиента из списка
+Mijozni tanlang	Выберите клиента
+Muddati o'tgan qarz yo'q	Просроченных долгов нет
+Ovozli buyruq uchun mikrofon ruxsati kerak. Sozlamalardan ruxsat bering.	Для голосовых команд нужен доступ к микрофону. Разрешите в настройках.
+Ovozli: {}	Голосом: {}
+Qarz qoldig'i	Остаток долга
+Qarzdor mijozlar yo'q	Должников нет
+Ro'yxatni ochish	Открыть список
+Summa aniqlanmadi. Summani kiriting.	Сумма не распознана. Введите сумму.
+Telefonda Google ovoz xizmati topilmadi. Play Market'dan «Google» ilovasini o'rnating yoki yangilang. Hozircha buyruqni yozib kiritishingiz mumkin.	В телефоне нет голосового сервиса Google. Установите или обновите приложение «Google» из Play Market. Пока можно ввести команду текстом.
+Telefoningizda ovoz tanish xizmati topilmadi. Google ilovasini o'rnating yoki yangilang.	В телефоне нет сервиса распознавания речи. Установите или обновите приложение Google.
+bazada yo'q	нет в базе
+qarz yo'q	долгов нет
+qarzga oid emas	не про долги
+siz unga {}	вы ему {}
+sizga {}	вам {}
+tasdiqlash kutilmoqda	ожидает подтверждения
+{} dan {} qarz olindi	У {} взято в долг {}
+{} ga {} qarz yozildi	{} записан долг {}
+{} ga {} qaytarildi. Qolgan qarzingiz: {}	{} возвращено {}. Ваш остаток долга: {}
+{} kuni	{}
+{} ta muddati o'tgan qarz	Просроченных долгов: {}
+{} ta to'lov, jami {}	Платежей: {}, всего {}
+{}: {} to'lov qabul qilindi. Qoldiq: {}	{}: принят платёж {}. Остаток: {}
+{}ning qarzi yo'q	У {} нет долга
+{}ning qarzi {}	Долг {}: {}
+«{}» mijozi topilmadi — to'lov uchun mavjud mijozni tanlang	Клиент «{}» не найден — выберите существующего клиента для платежа
+«{}» — bu ilova faqat qarz daftari. Masalan: «Alisherga 50 ming qarz yoz» yoki «Akmal 100 ming to'ladi».	«{}» — это приложение только для учёта долгов. Например: «Алишеру 50 тысяч в долг» или «Акмал заплатил 100 тысяч».
+«{}» — buyruq tushunilmadi. Masalan: «Alisherga 50 ming qarz yoz».	«{}» — команда не понята. Например: «Алишеру 50 тысяч в долг».
+Bosh sahifa	Главная
+Kurs	Курс
+O'zbek	Узбекский
+Rus	Русский
+Gap tushunilmadi. Aniqroq va sekinroq gapiring.	Речь не распознана. Говорите чётче и медленнее.
+Hech narsa eshitilmadi. Qaytadan gapiring.	Ничего не слышно. Скажите ещё раз.
+Masalan: «Alisherga 50 ming qarz yoz»	Например: «Алишеру 50 тысяч в долг»
+Mikrofon bilan muammo.	Проблема с микрофоном.
+Mikrofon ruxsati berilmagan.	Нет доступа к микрофону.
+O'zbek tilini tanish uchun internet kerak (telefonda o'zbekcha oflayn paket yo'q). Internetni yoqib, qayta urinib ko'ring.	Для распознавания узбекского нужен интернет (в телефоне нет офлайн-пакета). Включите интернет и попробуйте снова.
+Ovoz eshitilmadi. Mikrofonga yaqinroq gapiring.	Голос не слышен. Говорите ближе к микрофону.
+Ovoz tanish band. Bir soniyadan keyin urinib ko'ring.	Распознавание занято. Попробуйте через секунду.
+Telefondagi ovoz xizmati bu tilni qo'llamadi. Google ovoz oynasi ochilmoqda…	Голосовой сервис телефона не поддержал этот язык. Открываем окно Google…
+belgilanmagan	не указан
+Mijozlarni qidirish	Поиск клиентов
+Interfeys tili	Язык интерфейса
+Sozlamalar → Interfeys tili	Настройки → Язык интерфейса
+· {} ta qarz	· долгов: {}
+Olindi	Взято
+Olingan qarz	Взятый долг
+SMS: {}	SMS: {}
+guruh o'zgardi	группа изменена
+ism: {} → {}	имя: {} → {}
+manzil o'zgardi	адрес изменён
+o'zgarishsiz	без изменений
+tel: {} → {}	тел.: {} → {}
+, manba: {}	, источник: {}
+, muddat {}	, срок {}
+, {} bo'lakka bo'lingan	, разбит на {} частей
+Muddat: {} → {}; izoh: «{}» → «{}»	Срок: {} → {}; примечание: «{}» → «{}»
+Qarz #{}: {} to'landi. Qoldiq {} → {}	Долг #{}: оплачено {}. Остаток {} → {}
+{} qarz bekor qilindi. Sabab: {}	Долг {} отменён. Причина: {}
+{} to'lov bekor qilindi. Sabab: {}	Платёж {} отменён. Причина: {}
+{}: {}, sana {}	{}: {}, дата {}
+Qarz Daftar Pro: sinov SMS	Qarz Daftar Pro: тестовое SMS
+• Daromad/xarajat, budjet	• Доходы/расходы, бюджет
+• Hisobotlar, PDF/Excel eksport	• Отчёты, экспорт PDF/Excel
+• Xodimlar, rollar, bir nechta do'kon	• Сотрудники, роли, несколько магазинов
+• Kalendar va kunlik bildirishnomalar	• Календарь и ежедневные уведомления
+• Kassalar va o'tkazmalar	• Кассы и переводы
+• Mijozlar bazasi: guruhlar, arxiv, o'chirish/tiklash, qidiruv (ism va telefon)	• База клиентов: группы, архив, удаление/восстановление, поиск (имя и телефон)
+• Ovozli boshqaruv: o'zbekcha (lotin/kirill) va ruscha, tasdiqlash oynasi, bir xil ismlilarni tanlash, takrorlanishdan himoya	• Голосовое управление: узбекский (латиница/кириллица) и русский, окно подтверждения, выбор среди тёзок, защита от повторов
+• Parolli shifrlangan zaxira va tiklash	• Зашифрованная копия с паролем и восстановление
+• Professional PIN ekrani, ovoz tanlash, avtomatik SMS eslatmalar	• Профессиональный экран PIN, выбор голоса, автоматические SMS-напоминания
+• Qarzlar: men berdim / men oldim, muddat, qisman to'lov, foizli (kunlik/oylik oddiy foiz), 7 ta holat	• Долги: я дал / я взял, срок, частичная оплата, проценты (дневные/месячные), 7 статусов
+• SMS eslatmalar: 5 ta tahrirlanadigan shablon, tarix, 24 soatlik takror ogohlantirish	• SMS-напоминания: 5 редактируемых шаблонов, история, предупреждение о повторе за 24 часа
+• Shifrlangan baza, PIN, barmoq izi, avtomatik qulflash, audit jurnali	• Зашифрованная база, PIN, отпечаток, автоблокировка, журнал аудита
+• Telefon va planshet uchun moslashuvchan dizayn, yorug'/qorong'i rejim	• Адаптивный дизайн для телефона и планшета, светлая/тёмная тема
+• To'lov jadvali (bo'lib to'lash), mijoz rasmlari va hujjatlari	• График платежей (рассрочка), фото и документы клиентов
+• Interfeysni rus tiliga tarjima	• Русский интерфейс
+# --- so'zlar (qolgan joylarda ham almashtiriladi) ---
+~so'm	сум
+~ming	тыс.
+~mln	млн
+~mlrd	млрд
+~Yanvar	Январь
+~Fevral	Февраль
+~Mart	Март
+~Aprel	Апрель
+~May	Май
+~Iyun	Июнь
+~Iyul	Июль
+~Avgust	Август
+~Sentabr	Сентябрь
+~Oktabr	Октябрь
+~Noyabr	Ноябрь
+~Dekabr	Декабрь
+~Yan	Янв
+~Fev	Фев
+~Mar	Мар
+~Apr	Апр
+~Iyn	Июн
+~Iyl	Июл
+~Avg	Авг
+~Sen	Сен
+~Okt	Окт
+~Noy	Ноя
+~Dek	Дек

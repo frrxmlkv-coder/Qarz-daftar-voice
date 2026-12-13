@@ -31,7 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
+import uz.qarzdaftar.pro.design.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,8 +60,12 @@ import uz.qarzdaftar.pro.feature.security.SetPinDialog
 import javax.inject.Inject
 
 @HiltViewModel
-class OnboardingViewModel @Inject constructor(private val settings: SettingsRepository) : ViewModel() {
+class OnboardingViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val sms: uz.qarzdaftar.pro.data.SmsRepository,
+) : ViewModel() {
     fun finish(shop: String, owner: String, voiceLang: String, pin: String?, onDone: () -> Unit) = viewModelScope.launch {
+        runCatching { sms.applyLanguage(uz.qarzdaftar.pro.design.Lang.ru) }
         settings.setVoiceLanguage(voiceLang)
         if (pin != null) settings.setPin(pin)
         settings.completeOnboarding(shop, owner)
@@ -93,6 +97,15 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 0 -> {
                     Text("Ovozli Qarz Daftar Pro", style = MaterialTheme.typography.headlineSmall)
                     Text("Do'kon va tadbirkorlar uchun qarzlarni boshqarish. Internetsiz ishlaydi.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(false to "O'zbekcha", true to "Русский").forEach { (ru, label) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = uz.qarzdaftar.pro.design.Lang.ru == ru,
+                                onClick = { uz.qarzdaftar.pro.design.Lang.set(ru); lang = if (ru) "ru-RU" else "uz-UZ" },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
                     Feature(Icons.Default.Mic, "Ovoz bilan yozing", "«Alisherga 50 ming qarz yoz» — tasdiqlab saqlaysiz")
                     Feature(Icons.Default.CalendarMonth, "Muddatlarni nazorat qiling", "Muddati yaqin va o'tgan qarzlar haqida eslatma")
                     Feature(Icons.Default.Sms, "SMS eslatmalar", "Tayyor shablonlar, tarix va takrorlanishdan himoya")

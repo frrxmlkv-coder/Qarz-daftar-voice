@@ -61,7 +61,7 @@ object PdfReport {
         }
         fun finish() {
             page?.let { pg ->
-                pg.canvas.drawText("$pageNo-sahifa · Qarz Daftar Pro · ${Dates.formatDayTime(Dates.now())}", M, H - 18f, sub)
+                pg.canvas.drawText(uz.qarzdaftar.pro.design.tr("$pageNo-sahifa · Qarz Daftar Pro · ${Dates.formatDayTime(Dates.now())}"), M, H - 18f, sub)
                 doc.finishPage(pg)
             }
         }
@@ -97,7 +97,7 @@ object PdfReport {
                 val c = page!!.canvas
                 c.drawLine(M, y, M + 200, y, line); c.drawLine(W - M - 200, y, W - M, y, line)
                 y += 12
-                c.drawText("Sotuvchi (imzo)", M, y, sub); c.drawText("Mijoz (imzo)", W - M - 200, y, sub)
+                c.drawText(uz.qarzdaftar.pro.design.tr("Sotuvchi (imzo)"), M, y, sub); c.drawText(uz.qarzdaftar.pro.design.tr("Mijoz (imzo)"), W - M - 200, y, sub)
             }
         }
         finish()

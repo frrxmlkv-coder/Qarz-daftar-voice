@@ -26,10 +26,11 @@ class QarzApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        uz.qarzdaftar.pro.design.Lang.init(this)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_REMINDERS, "Qarz eslatmalari", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "To'lov muddati yaqinlashgan va o'tgan qarzlar"
+            NotificationChannel(CHANNEL_REMINDERS, uz.qarzdaftar.pro.design.tr("Qarz eslatmalari"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = uz.qarzdaftar.pro.design.tr("To'lov muddati yaqinlashgan va o'tgan qarzlar")
             }
         )
         appScope.launch { runCatching { sms.ensureDefaults() } }

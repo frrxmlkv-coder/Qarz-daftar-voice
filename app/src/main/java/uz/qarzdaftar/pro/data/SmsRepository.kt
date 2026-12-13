@@ -44,7 +44,7 @@ class SmsRepository @Inject constructor(
 
     suspend fun ensureDefaults() {
         val existing = dao.allTemplates().map { it.type }.toSet()
-        DEFAULTS.filterKeys { it !in existing }.forEach { (type, body) ->
+        defaults().filterKeys { it !in existing }.forEach { (type, body) ->
             dao.upsertTemplate(SmsTemplateEntity(type = type, body = body))
         }
     }
@@ -54,13 +54,24 @@ class SmsRepository @Inject constructor(
         audit.log(AuditLogger.SMS, t.id, "template_edit", "${t.type.label}: $body")
     }
 
-    suspend fun resetTemplate(t: SmsTemplateEntity) = saveTemplate(t, DEFAULTS.getValue(t.type))
+    suspend fun resetTemplate(t: SmsTemplateEntity) = saveTemplate(t, defaults().getValue(t.type))
+
+    /** Interfeys tili almashganda: foydalanuvchi o'zgartirmagan shablonlarni yangi tildagisiga almashtiradi. */
+    suspend fun applyLanguage(russian: Boolean) {
+        val from = if (russian) DEFAULTS else DEFAULTS_RU
+        val to = if (russian) DEFAULTS_RU else DEFAULTS
+        dao.allTemplates().forEach { t ->
+            if (t.body.trim() == from[t.type]?.trim()) dao.upsertTemplate(t.copy(body = to.getValue(t.type), updatedAt = System.currentTimeMillis()))
+        }
+    }
+
+    private fun defaults() = if (uz.qarzdaftar.pro.design.Lang.ru) DEFAULTS_RU else DEFAULTS
 
     suspend fun prepare(
         type: SmsType, customerId: Long, debtId: Long?, phone: String,
         name: String, amount: Long, remaining: Long, dueDate: Long?, shop: String,
     ): SmsDraft {
-        val template = dao.template(type)?.body ?: DEFAULTS.getValue(type)
+        val template = dao.template(type)?.body ?: defaults().getValue(type)
         val body = render(template, name, amount, remaining, dueDate, shop)
         val recent = dao.countSince(customerId, debtId, type, System.currentTimeMillis() - 24 * 3600_000L) > 0
         return SmsDraft(customerId, debtId, type, phone, body, recent, canAutoSend())
@@ -79,12 +90,20 @@ class SmsRepository @Inject constructor(
             SmsType.DEBT_CLOSED to "Assalomu alaykum, [ism]. Qarzingiz to'liq yopildi. Rahmat! [dokon]",
         )
 
+        val DEFAULTS_RU = mapOf(
+            SmsType.DEBT_CREATED to "Здравствуйте, [ism]. Ваш долг: [summa] сум. Срок оплаты: [sana]. [dokon]",
+            SmsType.DUE_SOON to "Здравствуйте, [ism]. Приближается срок оплаты долга [qoldiq] сум: [sana]. [dokon]",
+            SmsType.OVERDUE to "Здравствуйте, [ism]. Срок оплаты долга [qoldiq] сум ([sana]) истёк. Пожалуйста, оплатите. [dokon]",
+            SmsType.PAYMENT_RECEIVED to "Здравствуйте, [ism]. Ваш платёж [summa] сум принят. Остаток долга: [qoldiq] сум. [dokon]",
+            SmsType.DEBT_CLOSED to "Здравствуйте, [ism]. Ваш долг полностью погашен. Спасибо! [dokon]",
+        )
+
         fun render(template: String, name: String, amount: Long, remaining: Long, dueDate: Long?, shop: String): String =
             template
                 .replace("[ism]", name)
                 .replace("[summa]", Money.format(amount, withCurrency = false))
                 .replace("[qoldiq]", Money.format(remaining, withCurrency = false))
-                .replace("[sana]", dueDate?.let { Dates.formatDay(it) } ?: "belgilanmagan")
+                .replace("[sana]", dueDate?.let { Dates.formatDay(it) } ?: if (uz.qarzdaftar.pro.design.Lang.ru) "не указан" else "belgilanmagan")
                 .replace("[dokon]", shop)
                 .trim()
     }

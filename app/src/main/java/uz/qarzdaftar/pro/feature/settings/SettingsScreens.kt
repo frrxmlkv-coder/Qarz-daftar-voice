@@ -38,7 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
+import uz.qarzdaftar.pro.design.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,7 +80,13 @@ class SettingsViewModel @Inject constructor(
     private val speaker: uz.qarzdaftar.pro.voice.Speaker,
     private val eskiz: uz.qarzdaftar.pro.data.EskizClient,
     private val sender: uz.qarzdaftar.pro.data.SmsSender,
+    private val smsRepo: uz.qarzdaftar.pro.data.SmsRepository,
 ) : ViewModel() {
+    fun setUiLanguage(russian: Boolean) {
+        if (russian == uz.qarzdaftar.pro.design.Lang.ru) return
+        uz.qarzdaftar.pro.design.Lang.set(russian)
+        viewModelScope.launch { runCatching { smsRepo.applyLanguage(russian) } }
+    }
     val eskizEmail = kotlinx.coroutines.flow.MutableStateFlow(eskiz.email())
     val eskizConfigured = kotlinx.coroutines.flow.MutableStateFlow(eskiz.isConfigured())
     val eskizMessage = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
@@ -177,6 +183,17 @@ fun SettingsScreen(onBack: () -> Unit) {
                 OutlinedTextField(shop, { shop = it }, label = { Text("Do'kon nomi") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(owner, { owner = it }, label = { Text("Ism") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Button(onClick = { vm.setProfile(shop, owner); savedTick++ }) { Text("Saqlash") }
+
+                SectionTitle("Interfeys tili")
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(8.dp)) {
+                        listOf(false to "O'zbekcha", true to "Русский").forEach { (ru, label) ->
+                            Row(Modifier.fillMaxWidth().clickable { vm.setUiLanguage(ru) }, verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(uz.qarzdaftar.pro.design.Lang.ru == ru, { vm.setUiLanguage(ru) }); Text(label)
+                            }
+                        }
+                    }
+                }
 
                 SectionTitle("Dizayn")
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -282,11 +299,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         "• Professional PIN ekrani, ovoz tanlash, avtomatik SMS eslatmalar"
                 )
                 SectionTitle("Keyingi bosqichlar")
-                Text(
-                    "• Kassalar va o'tkazmalar\n" +
-                        "• Daromad/xarajat, budjet\n• Hisobotlar, PDF/Excel eksport\n• Xodimlar, rollar, bir nechta do'kon\n" +
-                        "• To'lov jadvali (bo'lib to'lash), mijoz rasmlari va hujjatlari\n• Interfeysni rus tiliga tarjima"
-                )
+                Text("• Bulutli zaxira va bir nechta telefonda ishlash\n• Kassalar va o'tkazmalar\n• Xodimlar, rollar, bir nechta do'kon")
             }
         }
     }
