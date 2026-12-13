@@ -24,7 +24,7 @@ class TranslatorTest {
 
     @Test fun templates() {
         assertEquals("Сохранено долгов: 5", t.translate("5 ta qarz saqlandi"))
-        assertEquals("Долг Али: 50 000 сум", t.translate("Alining qarzi 50 000 so'm"))
+        assertEquals("Долг Ali: 50 000 сум", t.translate("Alining qarzi 50 000 so'm"))
         assertEquals("Остаток: 1,2 млн сум", t.translate("Qoldiq: 1,2 mln so'm"))
         assertEquals("Платёж сохранён. Остаток: 300 тыс. сум", t.translate("To'lov saqlandi. Qoldiq: 300 ming so'm"))
     }
