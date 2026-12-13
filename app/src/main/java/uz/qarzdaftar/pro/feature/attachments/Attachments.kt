@@ -87,15 +87,16 @@ import javax.inject.Inject
 object Attachments {
     const val CUSTOMER = "customer"
     const val DEBT = "debt"
+    /** Qo'lda yozilgan daftar varaqlari (import qilingan) */
+    const val SCAN = "scan"
     fun dir(context: Context) = File(context.filesDir, "attachments").apply { mkdirs() }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AttachmentsViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val dao: ExtrasDao,
-    private val audit: AuditLogger,
+    private val store: uz.qarzdaftar.pro.data.AttachmentStore,
 ) : ViewModel() {
     private val owner = MutableStateFlow<Pair<String, Long>?>(null)
     val items = owner.flatMapLatest { o -> if (o == null) flowOf(emptyList()) else dao.observeAttachments(o.first, o.second) }
@@ -106,39 +107,14 @@ class AttachmentsViewModel @Inject constructor(
 
     fun bind(type: String, id: Long) { if (owner.value != type to id) owner.value = type to id }
 
-    /** Rasmni nusxalab, 1600 px gacha kichraytirib, ilova ichki xotirasiga saqlaydi. */
     fun add(uri: Uri) = viewModelScope.launch {
         val o = owner.value ?: return@launch
         busy.value = true
-        runCatching {
-            val name = "${UUID.randomUUID()}.jpg"
-            withContext(Dispatchers.IO) { saveScaled(uri, File(Attachments.dir(context), name)) }
-            val id = dao.insertAttachment(AttachmentEntity(ownerType = o.first, ownerId = o.second, fileName = name))
-            audit.log(o.first, o.second, "attach", "Rasm biriktirildi (#$id)")
-        }.onFailure { _events.emit("Rasm saqlanmadi: ${it.message}") }
+        runCatching { store.add(uri, o.first, o.second) }.onFailure { _events.emit("Rasm saqlanmadi: ${it.message}") }
         busy.value = false
     }
 
-    fun delete(a: AttachmentEntity) = viewModelScope.launch {
-        withContext(Dispatchers.IO) { File(Attachments.dir(context), a.fileName).delete() }
-        dao.deleteAttachment(a.id)
-        audit.log(a.ownerType, a.ownerId, "detach", "Rasm o'chirildi (#${a.id})")
-    }
-
-    private fun saveScaled(uri: Uri, out: File) {
-        val cr = context.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: error("Fayl ochilmadi")
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
-        val bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-            ?: error("Rasm o'qilmadi")
-        val rotation = runCatching {
-            cr.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
-        }.getOrDefault(0)
-        val fixed = if (rotation != 0) Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation.toFloat()) }, true) else bmp
-        out.outputStream().use { fixed.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-    }
+    fun delete(a: AttachmentEntity) = viewModelScope.launch { store.delete(a) }
 }
 
 private fun loadThumb(file: File, max: Int): Bitmap? = runCatching {

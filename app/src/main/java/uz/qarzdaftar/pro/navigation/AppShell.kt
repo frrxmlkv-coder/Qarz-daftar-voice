@@ -92,6 +92,8 @@ object Routes {
         "debt_new?customerId=$customerId&direction=$direction&amount=$amount"
     const val CALCULATOR = "calculator"
     const val REPORTS = "reports"
+    const val SCAN = "scan_import"
+    const val SCANS = "scans"
     const val RATES = "rates"
     fun debts(filter: String) = "debts?filter=$filter"
 }
@@ -123,7 +125,7 @@ fun AppShell(openRequest: String?, onOpenHandled: () -> Unit) {
         if (openRequest == "calendar") { navigateTop(nav, Routes.CALENDAR); onOpenHandled() }
     }
 
-    val showMic = route != Routes.VOICE && route != Routes.CALCULATOR && !route.startsWith("customer_edit") && !route.startsWith("debt_new")
+    val showMic = route != Routes.VOICE && route != Routes.CALCULATOR && route != Routes.SCAN && !route.startsWith("customer_edit") && !route.startsWith("debt_new")
 
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
         Row(Modifier.fillMaxSize()) {
@@ -211,6 +213,8 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.ABOUT) { AboutScreen(back) }
         composable(Routes.AUDIT) { AuditScreen(back) }
         composable(Routes.ARCHIVE) { ArchiveScreen(nav) }
+        composable(Routes.SCAN) { uz.qarzdaftar.pro.feature.scan.ScanImportScreen(nav) }
+        composable(Routes.SCANS) { uz.qarzdaftar.pro.feature.scan.ScansScreen(back) }
         composable(Routes.REPORTS) { uz.qarzdaftar.pro.feature.reports.ReportsScreen(back) }
         composable(Routes.CALCULATOR) { uz.qarzdaftar.pro.feature.tools.CalculatorScreen(nav) }
         composable(Routes.RATES) { uz.qarzdaftar.pro.feature.tools.RatesScreen() }

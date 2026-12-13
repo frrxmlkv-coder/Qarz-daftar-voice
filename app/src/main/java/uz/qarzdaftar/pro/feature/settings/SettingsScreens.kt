@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
@@ -119,6 +120,7 @@ class SettingsViewModel @Inject constructor(
 @Composable
 fun MoreScreen(nav: NavHostController) {
     val items = listOf(
+        Triple(Icons.Default.DocumentScanner, "Daftardan import (rasm orqali)", Routes.SCAN),
         Triple(Icons.AutoMirrored.Filled.ReceiptLong, "Barcha qarzlar", Routes.DEBTS),
         Triple(Icons.Default.CalendarMonth, "To'lov muddatlari (kalendar)", Routes.CALENDAR),
         Triple(Icons.Default.Assessment, "Hisobotlar (PDF, Excel)", Routes.REPORTS),

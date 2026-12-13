@@ -97,7 +97,10 @@ fun DashboardScreen(nav: NavHostController) {
                             Icons.Default.MenuBook, "Daftar hali bo'sh",
                             "Mikrofonni bosib «Alisherga 50 ming qarz yoz» deng yoki qo'lda qarz qo'shing.",
                         ) {
-                            Button(onClick = { nav.navigate(Routes.newDebt()) }) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Qarz qo'shish") }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Button(onClick = { nav.navigate(Routes.newDebt()) }) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Qarz qo'shish") }
+                                TextButton(onClick = { nav.navigate(Routes.SCAN) }) { Text("Eski daftarni rasmdan ko'chirish") }
+                            }
                         }
                     }
                 }

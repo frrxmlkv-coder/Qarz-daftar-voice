@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -67,6 +68,7 @@ fun CustomersScreen(nav: NavHostController) {
     ScreenScaffold(
         title = "Mijozlar (${s.total})",
         actions = {
+            IconButton(onClick = { nav.navigate(Routes.SCAN) }) { Icon(Icons.Default.DocumentScanner, "Daftardan import") }
             IconButton(onClick = { nav.navigate(Routes.ARCHIVE) }) { Icon(Icons.Default.Archive, "Arxiv") }
             Box {
                 IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Saralash") }
