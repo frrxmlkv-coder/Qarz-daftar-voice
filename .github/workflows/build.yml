@@ -15,18 +15,34 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: APK yig'ish (debug + release)
+      - name: Play yuklash kalitini tayyorlash (agar sozlangan bo'lsa)
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          fi
+      - name: APK (to'g'ridan-to'g'ri) va AAB (Google Play)
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease --stacktrace
+          ./gradlew assembleDirectDebug assembleDirectRelease bundlePlayRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: QarzDaftarPro-APK
           path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/direct/debug/*.apk
+            app/build/outputs/apk/direct/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QarzDaftarPro-GooglePlay-AAB
+          path: app/build/outputs/bundle/playRelease/*.aab
       - name: Unit testlar
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDirectDebugUnitTest
       - name: Test hisobotlari
         if: always()
         uses: actions/upload-artifact@v4

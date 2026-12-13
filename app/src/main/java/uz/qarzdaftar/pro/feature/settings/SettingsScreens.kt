@@ -427,10 +427,11 @@ private fun SmsSettings(vm: SettingsViewModel, s: AppSettings) {
                 "Avtomatik yuborish",
                 when {
                     eskizMode -> if (eskizConfigured) "SMS ilovasini ochmasdan, Eskiz orqali bir tugma bilan yuboriladi" else "Avval Eskiz login va parolini kiriting"
+                    !uz.qarzdaftar.pro.BuildConfig.SIM_SMS -> "Google Play versiyasida SIM-kartadan avtomatik yuborish yo'q. Eskiz.uz'ni tanlang yoki SMS ilovasi orqali yuboring."
                     !hasTelephony -> "Bu qurilmada SIM-karta/telefon moduli yo'q"
                     else -> "SMS ilovasini ochmasdan, bir tugma bilan yuboriladi (SIM-kartangizdan, operator narxida)"
                 },
-                s.smsAutoSend, enabled = if (eskizMode) eskizConfigured else hasTelephony,
+                s.smsAutoSend, enabled = if (eskizMode) eskizConfigured else hasTelephony && uz.qarzdaftar.pro.BuildConfig.SIM_SMS,
             ) { on ->
                 if (!on) vm.setSmsAuto(false)
                 else if (eskizMode) vm.setSmsAuto(true)

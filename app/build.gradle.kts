@@ -9,12 +9,12 @@ plugins {
 
 android {
     namespace = "uz.qarzdaftar.pro"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "uz.qarzdaftar.pro"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 6
         versionName = "2.4.0"
         vectorDrawables { useSupportLibrary = true }
@@ -30,6 +30,32 @@ android {
             keyAlias = "qarzdaftar"
             keyPassword = "qarzdaftar"
         }
+        // Google Play uchun maxfiy yuklash kaliti: faqat CI'da GitHub Secrets orqali beriladi (repoda saqlanmaydi).
+        System.getenv("UPLOAD_STORE_FILE")?.takeIf { file(it).exists() }?.let { path ->
+            create("upload") {
+                storeFile = file(path)
+                storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    flavorDimensions += "store"
+    productFlavors {
+        // To'g'ridan-to'g'ri tarqatish (APK): SIM-kartadan avtomatik SMS bilan.
+        create("direct") {
+            dimension = "store"
+            isDefault = true
+            buildConfigField("boolean", "SIM_SMS", "true")
+            signingConfig = signingConfigs.getByName("test")
+        }
+        // Google Play: SEND_SMS ruxsatisiz (Play qoidasi), avtomatik SMS faqat Eskiz.uz orqali.
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "SIM_SMS", "false")
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("test")
+        }
     }
 
     buildTypes {
@@ -40,7 +66,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("test")
         }
     }
     compileOptions {

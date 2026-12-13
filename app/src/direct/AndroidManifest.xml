@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Faqat to'g'ridan-to'g'ri tarqatiladigan APK uchun: SIM-kartadan avtomatik SMS. Google Play versiyasida yo'q. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.SEND_SMS" />
+</manifest>
