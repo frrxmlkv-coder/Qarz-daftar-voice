@@ -63,6 +63,11 @@ sealed interface VoiceUi {
     data class Done(val message: String, val route: String?) : VoiceUi
 }
 
+private val HINT_WORDS = listOf(
+    "qarz", "qarz yoz", "to'ladi", "qaytardi", "berdi", "oldim", "ming", "million", "so'm", "yarim", "nasiya",
+    "qancha qarzi", "eng ko'p qarzdor", "muddati o'tgan", "ertaga", "kunga", "haftaga", "oyga",
+)
+
 @HiltViewModel
 class VoiceViewModel @Inject constructor(
     private val engine: SpeechEngine,
@@ -116,7 +121,7 @@ class VoiceViewModel @Inject constructor(
         }
         _ui.value = VoiceUi.Listening()
         listenJob = viewModelScope.launch {
-            engine.listen(language()).collect { e ->
+            engine.listen(language(), recognitionHints()).collect { e ->
                 when (e) {
                     SpeechEvent.Ready -> Unit
                     is SpeechEvent.Level -> (_ui.value as? VoiceUi.Listening)?.let { _ui.value = it.copy(level = e.rms) }
@@ -129,6 +134,16 @@ class VoiceViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** Tanish xizmatiga beriladigan so'zlar: faol mijozlar ismlari (avval qarzdorlar) va asosiy buyruq so'zlari. */
+    private suspend fun recognitionHints(): List<String> {
+        val l = ledger.value ?: runCatching { debts.ledger.first() }.getOrNull()
+        val names = l?.customers.orEmpty()
+            .filter { !it.customer.archived }
+            .map { it.customer.name }
+            .flatMap { full -> listOf(full) + full.split(" ").filter { it.length >= 3 } }
+        return (names + HINT_WORDS).distinct()
     }
 
     /** Google oynasidan natija keldi. Ilova ichidagi tanish ishlamagan bo'lsa – keyingi safar ham shu yo'l. */

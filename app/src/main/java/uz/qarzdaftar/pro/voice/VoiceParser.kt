@@ -61,6 +61,9 @@ object VoiceParser {
         var s = sb.toString().replace(Regex("[ʻʼ‘’`´′]"), "'")
         val groups = Regex("(\\d)[ .,\\u00A0](?=\\d{3}(\\D|$))")
         while (groups.containsMatchIn(s)) s = groups.replace(s, "$1")
+        // Qo'shib yozilgan sonlar: "beshyuz" -> "besh yuz", "ikkiyuzming" -> "ikki yuz ming", "ellikming" -> "ellik ming"
+        s = joinedNumbers.replace(s) { m -> m.groupValues[1] + " " + m.groupValues[2] }
+        s = joinedNumbers.replace(s) { m -> m.groupValues[1] + " " + m.groupValues[2] }
         return s.replace(Regex("(\\d),(\\d)"), "$1.$2")
             .replace(Regex("(\\d)-(?=[a-z])"), "$1 ")          // 15-dekabr -> 15 dekabr
             .replace(Regex("(\\d)([a-z'])"), "$1 $2")          // 50ming -> 50 ming
@@ -69,6 +72,11 @@ object VoiceParser {
             .replace(Regex("\\s+"), " ")
             .trim()
     }
+
+    private val joinedNumbers = Regex(
+        "\\b(bir|ikki|uch|to'?rt|besh|olti|yetti|sakkiz|to'?qqiz|o'?n|yigirma|o'?ttiz|qirq|ellik|oltmish|yetmish|sakson|to'?qson|yuz)" +
+            "(yuz|ming|million|milliard)"
+    )
 
     /** Solishtirish kaliti: apostroflarsiz. */
     fun key(s: String): String = normalize(s).replace("'", "")
@@ -149,6 +157,7 @@ object VoiceParser {
             if (isNum(tokens[i]) && !loneOn && !loneBir) {
                 var total = 0.0
                 var current = 0.0
+                var lastMult = 0L
                 val start = i
                 while (i < tokens.size) {
                     val nt = numTokOf(tokens[i]) ?: break
@@ -159,10 +168,13 @@ object VoiceParser {
                         is NumTok.Mult -> {
                             total += (if (current == 0.0) 1.0 else current) * nt.v
                             current = 0.0
+                            lastMult = nt.v
                         }
                     }
                     i++
                 }
+                // So'zlashuvda "bir million besh yuz" = 1 500 000 ("ming" tushib qoladi).
+                if (lastMult >= 1_000_000L && current > 0 && current < 1000) current *= 1000
                 val v = (total + current).roundToLong()
                 if (v > 0) out += Span(v, start, i)
             } else i++
@@ -272,13 +284,14 @@ object VoiceParser {
         val hasQarz = t.anyK { it.startsWith("qarz") || it.startsWith("dolg") || it.startsWith("nasiya") }
 
         // Men qaytardim -> PAYMENT_MADE
-        if (t.anyK { it == "toladim" || it == "qaytardim" || it == "uzdim" || it == "uzib berdim" })
+        if (t.anyK { it == "toladim" || it == "tuladim" || it == "qaytardim" || it == "uzdim" || it == "uzib berdim" })
             return VoiceIntent.PAYMENT_MADE
         if (t.anyK { it == "berdim" } && hasQarzim) return VoiceIntent.PAYMENT_MADE
 
         // Mijoz to'ladi -> PAYMENT_RECEIVED
         if (t.anyK {
                 it.startsWith("toladi") || it.startsWith("tolab") || it.startsWith("tolov") || it.startsWith("qaytardi") ||
+                    it == "tuladi" || it == "tulab" || it == "tulov" || it == "tulovi" ||
                     it.startsWith("qaytarib") || it == "uzdi" || it == "uzib" || it == "berdi" || it == "berib" || it == "berdilar" ||
                     it == "keltirdi" || it == "kiritdi" || it == "tushdi" ||
                     it.startsWith("zaplatil") || it.startsWith("vernul") || it.startsWith("oplatil") || it.startsWith("otdal") || it.startsWith("pogasil")
@@ -315,7 +328,7 @@ object VoiceParser {
         val k = t.replace("'", "")
         if (k in stopWords) return true
         val verbPrefixes = listOf(
-            "tola", "qaytar", "qarz", "nasiya", "korsat", "yozib", "qosh", "xarajat", "savdo", "sotil", "foyda",
+            "tola", "tuladi", "tulab", "tulov", "qaytar", "qarz", "karz", "nasiya", "korsat", "yozib", "qosh", "xarajat", "savdo", "sotil", "foyda",
             "zaplatil", "vernul", "oplatil", "otdal", "pogasil", "dolg", "pokaj", "muddat",
         )
         if (verbPrefixes.any { k.startsWith(it) }) return true
@@ -344,19 +357,56 @@ object VoiceParser {
     /** Matndagi mavjud mijoz ismini qidiradi (qo'shimchalar bilan ham: "Alisherga" -> "Alisher"). */
     internal fun findKnownName(tokens: List<String>, knownNames: List<String>): String? {
         val keys = tokens.map { looseKey(it) }
-        return knownNames
-            .sortedByDescending { looseKey(it).split(" ").size * 100 + it.length }
-            .firstOrNull { name ->
-                val words = looseKey(name).split(" ").filter { it.isNotBlank() }
-                if (words.isEmpty()) return@firstOrNull false
-                (0..keys.size - words.size).any { start ->
-                    words.indices.all { j ->
-                        val t = keys[start + j]
-                        val w = words[j]
-                        t == w || (t.startsWith(w) && t.length - w.length <= 4 && w.length >= 3)
-                    }
+        val ordered = knownNames.sortedByDescending { looseKey(it).split(" ").size * 100 + it.length }
+        // 1) Aniq yoki qo'shimchali moslik
+        ordered.firstOrNull { name ->
+            val words = looseKey(name).split(" ").filter { it.isNotBlank() }
+            if (words.isEmpty()) return@firstOrNull false
+            (0..keys.size - words.size).any { start ->
+                words.indices.all { j ->
+                    val t = keys[start + j]
+                    val w = words[j]
+                    t == w || (t.startsWith(w) && t.length - w.length <= 4 && w.length >= 3)
                 }
             }
+        }?.let { return it }
+        // 2) Nutq tanishdagi kichik xato ("Dilnaza" -> "Dilnoza"). Faqat bitta mijoz yaqin bo'lsa tanlanadi,
+        //    aks holda taxmin qilinmaydi.
+        val stems = keys.map { stripCase(it) }
+        var best = Int.MAX_VALUE
+        val bestNames = mutableSetOf<String>()
+        for (name in knownNames) {
+            val first = looseKey(name).split(" ").firstOrNull { it.length >= 4 } ?: continue
+            for (stem in stems) {
+                if (stem.length < 4 || isStopOrVerb(stem) || isNum(stem)) continue
+                val d = editDistance(stem, first)
+                if (d <= fuzzyLimit(first)) {
+                    if (d < best) { best = d; bestNames.clear() }
+                    if (d == best) bestNames += name
+                }
+            }
+        }
+        return bestNames.singleOrNull()
+    }
+
+    /** Ruxsat etilgan xato soni: qisqa ismlarda 1 ta, uzunlarida 2 ta harf. */
+    private fun fuzzyLimit(word: String) = if (word.length >= 8) 2 else 1
+
+    /** Levenshtein masofasi. */
+    internal fun editDistance(a: String, b: String): Int {
+        if (a == b) return 0
+        if (kotlin.math.abs(a.length - b.length) > 2) return 99
+        var prev = IntArray(b.length + 1) { it }
+        var cur = IntArray(b.length + 1)
+        for (i in 1..a.length) {
+            cur[0] = i
+            for (j in 1..b.length) {
+                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                cur[j] = minOf(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost)
+            }
+            val t = prev; prev = cur; cur = t
+        }
+        return prev[b.length]
     }
 
     internal fun extractName(tokens: List<String>, excluded: Set<Int>): String? {
@@ -480,7 +530,7 @@ object VoiceParser {
         }
     }
 
-    /** Aytilgan ismga mos mijozlar (bir xil ismlilar bo'lsa – bir nechta). */
+    /** Aytilgan ismga mos mijozlar (bir xil ismlilar bo'lsa – bir nechta). Aniq topilmasa – yaqin yozilganlar. */
     fun <T> matchCustomers(spoken: String, items: List<T>, nameOf: (T) -> String): List<T> {
         val k = looseKey(spoken)
         if (k.isBlank()) return emptyList()
@@ -489,6 +539,13 @@ object VoiceParser {
             val n = looseKey(nameOf(it))
             n != k && (n.startsWith("$k ") || n.split(" ").contains(k) || k.split(" ").all { w -> n.split(" ").contains(w) })
         }
-        return exact + partial
+        if (exact.isNotEmpty() || partial.isNotEmpty()) return exact + partial
+        // Nutq tanish xatosi: har bir aytilgan so'z mijoz ismidagi biror so'zga juda yaqin bo'lsa
+        val spokenWords = k.split(" ").filter { it.length >= 4 }
+        if (spokenWords.isEmpty()) return emptyList()
+        return items.filter { item ->
+            val words = looseKey(nameOf(item)).split(" ")
+            spokenWords.all { sw -> words.any { w -> w.length >= 4 && editDistance(sw, w) <= fuzzyLimit(w) } }
+        }
     }
 }

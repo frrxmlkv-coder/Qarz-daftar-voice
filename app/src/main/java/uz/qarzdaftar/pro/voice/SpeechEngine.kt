@@ -27,8 +27,11 @@ sealed interface SpeechEvent {
  */
 interface SpeechEngine {
     val isAvailable: Boolean
-    /** Asosiy oqim (Main) dan chaqiring. Natija yoki xato kelgach oqim yopiladi. */
-    fun listen(language: String): Flow<SpeechEvent>
+    /**
+     * Asosiy oqim (Main) dan chaqiring. Natija yoki xato kelgach oqim yopiladi.
+     * [hints] – mijoz ismlari va kalit so'zlar: Android 13+ da tanish xizmatiga "shu so'zlar ko'p uchraydi" deb beriladi.
+     */
+    fun listen(language: String, hints: List<String> = emptyList()): Flow<SpeechEvent>
     /** Tizim (Google) oynasi orqali tanish – eng ishonchli zaxira yo'l. */
     fun systemIntent(language: String): Intent
 }
@@ -77,7 +80,7 @@ class AndroidSpeechEngine(private val context: Context) : SpeechEngine {
         }.distinct()
     }
 
-    override fun listen(language: String): Flow<SpeechEvent> = callbackFlow {
+    override fun listen(language: String, hints: List<String>): Flow<SpeechEvent> = callbackFlow {
         val plan = attempts(language)
         var index = 0
         var current: SpeechRecognizer? = null
@@ -128,12 +131,18 @@ class AndroidSpeechEngine(private val context: Context) : SpeechEngine {
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                 putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, a.preferOffline)
                 putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+                // Android 13+: mijoz ismlari va buyruq so'zlarini tanishda ustun qo'yish ("Dilnoza" "Dilnaza" bo'lib qolmasligi uchun)
+                if (android.os.Build.VERSION.SDK_INT >= 33 && hints.isNotEmpty()) {
+                    putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints.distinct().take(MAX_HINTS)))
+                }
             })
         }
 
         start(plan[index])
         awaitClose { destroyCurrent() }
     }
+
+    private companion object { const val MAX_HINTS = 100 }
 
     private fun isConfigError(code: Int) = code == 12 /* LANGUAGE_NOT_SUPPORTED */ || code == 13 /* LANGUAGE_UNAVAILABLE */ ||
         code == SpeechRecognizer.ERROR_CLIENT || code == SpeechRecognizer.ERROR_SERVER ||
