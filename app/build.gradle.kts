@@ -22,21 +22,16 @@ android {
     }
 
     signingConfigs {
-        // Sinov kaliti: har yig'ishda bir xil imzo bo'lishi uchun (ilovani o'chirmasdan yangilash mumkin).
-        // Google Play uchun o'z maxfiy kalitingizni yarating va bu yerga qo'ying.
-        create("test") {
-            storeFile = file("qarzdaftar-test.jks")
-            storePassword = "qarzdaftar"
-            keyAlias = "qarzdaftar"
-            keyPassword = "qarzdaftar"
-        }
-        // Google Play uchun maxfiy yuklash kaliti: faqat CI'da GitHub Secrets orqali beriladi (repoda saqlanmaydi).
+        // Maxfiy imzo kaliti faqat CI'da GitHub Secrets orqali beriladi (repoda saqlanmaydi):
+        //   UPLOAD_KEYSTORE_BASE64 – .jks fayl (base64), UPLOAD_STORE_PASSWORD – parol.
+        // Alias va kalit paroli ixtiyoriy (standart: "qarzdaftar" va store paroli).
         System.getenv("UPLOAD_STORE_FILE")?.takeIf { file(it).exists() }?.let { path ->
+            val storePw = System.getenv("UPLOAD_STORE_PASSWORD").orEmpty()
             create("upload") {
                 storeFile = file(path)
-                storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
-                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
-                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+                storePassword = storePw
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "qarzdaftar"
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")?.takeIf { it.isNotBlank() } ?: storePw
             }
         }
     }
@@ -48,19 +43,20 @@ android {
             dimension = "store"
             isDefault = true
             buildConfigField("boolean", "SIM_SMS", "true")
-            signingConfig = signingConfigs.getByName("test")
+            signingConfig = signingConfigs.findByName("upload")
         }
         // Google Play: SEND_SMS ruxsatisiz (Play qoidasi), avtomatik SMS faqat Eskiz.uz orqali.
         create("play") {
             dimension = "store"
             buildConfigField("boolean", "SIM_SMS", "false")
-            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("test")
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("test")
+            // Debug: Android'ning standart debug kaliti (faqat sinov uchun, tarqatilmaydi).
+            signingConfig = signingConfigs.getByName("debug")
         }
         release {
             isMinifyEnabled = true
@@ -130,4 +126,15 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+}
+
+// CI'da release yig'ilayotganda maxfiy kalit bo'lmasa – jimgina imzosiz/sinov kaliti bilan chiqarmasdan, aniq xato beramiz.
+gradle.taskGraph.whenReady {
+    val releaseTask = allTasks.any { it.project == project && it.name.contains("Release") && (it.name.startsWith("assemble") || it.name.startsWith("bundle")) }
+    if (releaseTask && System.getenv("CI") == "true" && android.signingConfigs.findByName("upload") == null) {
+        throw GradleException(
+            "Imzo kaliti topilmadi. GitHub → Settings → Secrets and variables → Actions bo'limiga " +
+                "UPLOAD_KEYSTORE_BASE64 va UPLOAD_STORE_PASSWORD secret'larini qo'shing (docs/RELEASE_SIGNING.md)."
+        )
+    }
 }

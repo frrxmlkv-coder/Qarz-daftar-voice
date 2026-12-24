@@ -7,7 +7,7 @@ GitHub → Actions → oxirgi muvaffaqiyatli yig'ish → Artifacts:
 
 AAB maxfiy yuklash kaliti bilan imzolanishi uchun repo Settings → Secrets → Actions'da quyidagilar bo'lishi kerak:
 `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`.
-Ular bo'lmasa AAB sinov kaliti bilan imzolanadi — uni Play'ga yuklamang.
+Majburiy: `UPLOAD_KEYSTORE_BASE64` va `UPLOAD_STORE_PASSWORD`. `UPLOAD_KEY_ALIAS` (standart `qarzdaftar`) va `UPLOAD_KEY_PASSWORD` (standart — store paroli) ixtiyoriy. Ular bo'lmasa CI release build'ni **xato bilan to'xtatadi** — imzosiz yoki sinov kaliti bilan fayl chiqmaydi. Shu kalit to'g'ridan-to'g'ri tarqatiladigan APK'ni ham imzolaydi.
 
 ## 2. Play Console hisobi
 1. play.google.com/console — 25 $ bir martalik to'lov, shaxsiy hisob.

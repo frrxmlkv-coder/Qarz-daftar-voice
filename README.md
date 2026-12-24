@@ -49,7 +49,7 @@ Ilova faqat qarz daftari sifatida ishlaydi (savdo/ombor bo'limlari yo'q).
 - **Ovozni tanish** telefondagi Google nutq xizmatidan foydalanadi. O'zbek tili uchun oflayn paket bo'lmasa, internet kerak. Boshqa barcha funksiyalar internetsiz ishlaydi. Dvigatel `SpeechEngine` interfeysi orqali almashtiriladi.
 - **SMS:** standart rejimda SMS ilovasi ochiladi. «Avtomatik yuborish» SEND_SMS ruxsatini talab qiladi — APK orqali o'rnatishda ishlaydi, Google Play'ga chiqarishda esa Google'dan alohida ruxsat (deklaratsiya) olish kerak.
 - **Ovozli javob** telefonda o'zbek yoki rus TTS ovozi o'rnatilgan bo'lsa ishlaydi.
-- **Imzo:** `app/qarzdaftar-test.jks` faqat sinov uchun. Google Play'ga chiqarishdan oldin o'z maxfiy kalitingizni yarating.
+- **Imzo:** release APK va AAB faqat GitHub Secrets'dagi maxfiy kalit bilan imzolanadi (`docs/PLAY_MARKET.md`). Repoda kalit saqlanmaydi. Debug build Android'ning standart debug kaliti bilan imzolanadi va tarqatilmaydi.
 
 ## APK olish
 GitHub → **Actions** → oxirgi «APK yig'ish» → **Artifacts → QarzDaftarPro-APK**. Telefonga `app-debug.apk` yoki `app-release.apk` ni o'rnating.
