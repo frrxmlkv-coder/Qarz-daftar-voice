@@ -119,5 +119,31 @@ Har bir bosqich: o'zgargan fayllar, funksiyalar, test va build natijasi, qolgan 
 - Ombor kirimi (tovar xaridi) kassaga avtomatik yozilmaydi — qo'lda "Xarajat → Tovar xaridi".
 - Qarz berishning o'zi (naqd pul qarzga berish) kassadan avtomatik chiqmaydi: qarz tovar bilan ham bo'lishi mumkin.
 
-## 5-bosqich — CRM va xodimlar ⏳
-Mijoz kartasi kengaytiriladi (savdo tarixi, chegirma), xodimlar va rollar (sotuvchi faqat savdo qila oladi), har bir amal kim tomonidan qilingani.
+## 5-bosqich — CRM va xodimlar ✅ (2026-12-26)
+
+### Bajarildi
+- **Baza v5:** `staff` jadvali; `audit_logs.actor` va `sales.staffName` ustunlari (`MIGRATION_4_5`, eski yozuvlar egasiniki bo'lib qoladi).
+- **Rollar:** egasi (hammasi), menejer (xodim, xavfsizlik, zaxiradan tashqari), sotuvchi (savdo, to'lov qabul qilish, nasiya).
+- **Huquqlar ikki joyda:** menyu va ekranlar yopiladi, amallarning o'zi ham `Session.require` bilan tekshiriladi (masalan sotuvchi qarzni bekor qila olmaydi, hatto ovoz orqali ham).
+- **Kirish:** xodim o'z 4 xonali PIN-i bilan kiradi (PBKDF2 xesh, ochiq saqlanmaydi). PIN takrorlanmaydi, egasinikiga teng bo'lmaydi. Xodim bo'lsa barmoq izi o'chadi, egasining PIN-ini o'chirib bo'lmaydi. "Chiqish" va "Qulflash (xodimga berish)".
+- **Kim bajardi:** audit jurnalida, qarz va mijoz tarixida, chekda va savdo tarixida (sotuvchilar bo'yicha jami).
+- **CRM:** mijozlar reytingi (30 kunda ko'p xarid, 30 kundan beri kelmagan, qarzdorlar), o'rtacha chek, qayta kelganlar; mijoz kartasida "Xaridlar" bo'limi.
+
+### O'zgargan fayllar
+- yangi: `domain/model/StaffModel.kt`, `domain/Session.kt`, `domain/Crm.kt`, `core/PinHasher.kt`, `database/StaffEntities.kt`, `domain/usecase/StaffUseCases.kt`, `feature/staff/*`, `feature/crm/CrmScreen.kt`, testlar `StaffDbTest` (6), `CrmTest` (2), `app/schemas/.../5.json`
+- o'zgardi: use case'lar (ruxsat tekshiruvi), `Security.kt` (kirish), `MainViewModel.kt`, `AppShell.kt` (Guard), menyu, dashboard, mijoz kartasi, savdo tarixi, chek, zaxira nusxa, `i18n_ru.tsv` (+78), CI (Robolectric keshi)
+
+### Test va build
+| | Natija |
+|---|---|
+| Unit testlar | 160 ta ✅ |
+| Migratsiya 4→5, 1→5 | ✅ |
+| Build, versiya 2.8.0 (10) | ✅ |
+
+### Qolgan muammolar
+- Xodim nomi o'zgartirilsa, eski savdolar statistikasi eski nom bilan qoladi (savdoda sotuv paytidagi ism saqlanadi).
+- Huquqlar rol bo'yicha belgilangan; har bir xodimga alohida huquq berish hozircha yo'q.
+- Xodimlar faqat shu telefonda; boshqa qurilmalarda ishlash 7-bosqichda (server).
+
+## 6-bosqich — mahsulot va savdo uchun ovoz va SMS ⏳
+Ovoz bilan sotish ("2 ta kola sotildi"), qoldiqni so'rash, kam qolgan tovar haqida eslatma; savdo/chek bo'yicha SMS.
