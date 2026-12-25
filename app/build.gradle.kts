@@ -151,3 +151,18 @@ gradle.taskGraph.whenReady {
         )
     }
 }
+
+// Robolectric Android kutubxonasini test paytida tarmoqdan emas, Gradle orqali (kesh va qayta urinish bilan) olish.
+// CI'da test vaqtidagi yuklash bir necha marta uzilib qolgan edi.
+val robolectricSdk: Configuration by configurations.creating { isTransitive = false }
+dependencies { robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7") }
+val robolectricDir = layout.buildDirectory.dir("robolectric-sdk")
+val copyRobolectricSdk by tasks.registering(Copy::class) {
+    from(robolectricSdk)
+    into(robolectricDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricSdk)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.absolutePath)
+}
