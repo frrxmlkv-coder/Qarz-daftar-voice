@@ -196,7 +196,7 @@ class BackupRepository @Inject constructor(
                     id = it.getLong("id"), debtId = it.getLong("debtId"), amount = it.getLong("amount"), date = it.getLong("date"),
                     note = it.optString("note"), reversed = it.optBoolean("reversed"), reverseReason = it.optString("reverseReason"),
                     source = it.optString("source", "manual"), requestId = it.getString("requestId"),
-                    createdAt = it.getLong("createdAt"), updatedAt = it.getLong("updatedAt"), staffName = it.optString("staffName"),
+                    createdAt = it.getLong("createdAt"), updatedAt = it.getLong("updatedAt"),
                 )
             }
             val templates = arr("templates").map {
@@ -234,7 +234,7 @@ class BackupRepository @Inject constructor(
                     paidCash = it.optLong("paidCash"), paidCard = it.optLong("paidCard"), debtAmount = it.optLong("debtAmount"),
                     debtId = it.optLongOrNull("debtId"), costTotal = it.optLong("costTotal"), costKnown = it.optBoolean("costKnown", true),
                     note = it.optString("note"), source = it.optString("source", "manual"), requestId = it.getString("requestId"),
-                    createdAt = it.getLong("createdAt"), updatedAt = it.getLong("updatedAt"),
+                    createdAt = it.getLong("createdAt"), updatedAt = it.getLong("updatedAt"), staffName = it.optString("staffName"),
                 )
             }
             val saleItems = arr("saleItems").map {

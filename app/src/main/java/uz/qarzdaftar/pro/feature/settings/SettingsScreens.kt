@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
+import uz.qarzdaftar.pro.domain.model.Perm
 import uz.qarzdaftar.pro.design.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -135,27 +136,26 @@ fun MoreScreen(nav: NavHostController) {
     val actor by uz.qarzdaftar.pro.domain.Session.current.collectAsStateWithLifecycle()
     val staffVm: uz.qarzdaftar.pro.feature.staff.StaffViewModel = hiltViewModel()
     val staffCount by staffVm.activeCount.collectAsStateWithLifecycle()
-    val P = uz.qarzdaftar.pro.domain.model.Perm
     val all = listOf(
-        Triple(Icons.Default.PointOfSale, "Savdo (kassa)", Routes.POS) to P.SELL,
-        Triple(Icons.Default.History, "Savdo tarixi va qaytarish", Routes.SALES) to P.REPORTS,
-        Triple(Icons.Default.AccountBalanceWallet, "Kassa va moliya (xarajat, foyda)", Routes.FINANCE) to P.FINANCE,
-        Triple(Icons.Default.Inventory2, "Mahsulotlar", Routes.PRODUCTS) to P.PRODUCTS,
-        Triple(Icons.Default.Warehouse, "Ombor (qoldiq, kirim-chiqim)", Routes.INVENTORY) to P.PRODUCTS,
-        Triple(Icons.Default.Star, "Mijozlar reytingi (CRM)", Routes.CRM) to P.REPORTS,
-        Triple(Icons.Default.Badge, "Xodimlar va huquqlar", Routes.STAFF) to P.STAFF,
-        Triple(Icons.Default.DocumentScanner, "Daftardan import (rasm orqali)", Routes.SCAN) to P.NEW_DEBT,
+        Triple(Icons.Default.PointOfSale, "Savdo (kassa)", Routes.POS) to Perm.SELL,
+        Triple(Icons.Default.History, "Savdo tarixi va qaytarish", Routes.SALES) to Perm.REPORTS,
+        Triple(Icons.Default.AccountBalanceWallet, "Kassa va moliya (xarajat, foyda)", Routes.FINANCE) to Perm.FINANCE,
+        Triple(Icons.Default.Inventory2, "Mahsulotlar", Routes.PRODUCTS) to Perm.PRODUCTS,
+        Triple(Icons.Default.Warehouse, "Ombor (qoldiq, kirim-chiqim)", Routes.INVENTORY) to Perm.PRODUCTS,
+        Triple(Icons.Default.Star, "Mijozlar reytingi (CRM)", Routes.CRM) to Perm.REPORTS,
+        Triple(Icons.Default.Badge, "Xodimlar va huquqlar", Routes.STAFF) to Perm.STAFF,
+        Triple(Icons.Default.DocumentScanner, "Daftardan import (rasm orqali)", Routes.SCAN) to Perm.NEW_DEBT,
         Triple(Icons.AutoMirrored.Filled.ReceiptLong, "Barcha qarzlar", Routes.DEBTS) to null,
         Triple(Icons.Default.CalendarMonth, "To'lov muddatlari (kalendar)", Routes.CALENDAR) to null,
-        Triple(Icons.Default.Assessment, "Hisobotlar (PDF, Excel)", Routes.REPORTS) to P.REPORTS,
+        Triple(Icons.Default.Assessment, "Hisobotlar (PDF, Excel)", Routes.REPORTS) to Perm.REPORTS,
         Triple(Icons.Default.Mic, "Ovozli yordamchi", Routes.VOICE) to null,
-        Triple(Icons.Default.Sms, "SMS shablonlari", Routes.SMS_TEMPLATES) to P.SETTINGS,
-        Triple(Icons.AutoMirrored.Filled.ListAlt, "SMS tarixi", Routes.SMS_LOGS) to P.SMS,
-        Triple(Icons.Default.Archive, "Arxiv va o'chirilgan mijozlar", Routes.ARCHIVE) to P.DEBT_EDIT,
-        Triple(Icons.Default.Backup, "Zaxira nusxasi va tiklash", Routes.BACKUP) to P.BACKUP,
-        Triple(Icons.Default.Security, "Xavfsizlik (PIN, barmoq izi)", Routes.SECURITY) to P.SECURITY,
-        Triple(Icons.Default.History, "Audit jurnali", Routes.AUDIT) to P.AUDIT,
-        Triple(Icons.Default.Settings, "Sozlamalar (dizayn, til, ovoz)", Routes.SETTINGS) to P.SETTINGS,
+        Triple(Icons.Default.Sms, "SMS shablonlari", Routes.SMS_TEMPLATES) to Perm.SETTINGS,
+        Triple(Icons.AutoMirrored.Filled.ListAlt, "SMS tarixi", Routes.SMS_LOGS) to Perm.SMS,
+        Triple(Icons.Default.Archive, "Arxiv va o'chirilgan mijozlar", Routes.ARCHIVE) to Perm.DEBT_EDIT,
+        Triple(Icons.Default.Backup, "Zaxira nusxasi va tiklash", Routes.BACKUP) to Perm.BACKUP,
+        Triple(Icons.Default.Security, "Xavfsizlik (PIN, barmoq izi)", Routes.SECURITY) to Perm.SECURITY,
+        Triple(Icons.Default.History, "Audit jurnali", Routes.AUDIT) to Perm.AUDIT,
+        Triple(Icons.Default.Settings, "Sozlamalar (dizayn, til, ovoz)", Routes.SETTINGS) to Perm.SETTINGS,
         Triple(Icons.Default.Info, "Ilova haqida", Routes.ABOUT) to null,
     )
     val items = all.filter { (_, perm) -> perm == null || actor.can(perm) }.map { it.first }
