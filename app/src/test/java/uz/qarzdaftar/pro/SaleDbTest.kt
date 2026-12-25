@@ -100,7 +100,7 @@ class SaleDbTest {
         val debt = db.debts().getDebt(debtId!!)!!
         assertEquals(20_000L, debt.principal)
         assertEquals(customerId, debt.customerId)
-        assertTrue(debt.note, debt.note.contains("Chek №${s.receiptNo}"))
+        assertTrue(debt.note, debt.note.contains("chek №${s.receiptNo}"))
     }
 
     @Test fun debtWithoutCustomerIsRejected() = runBlocking {
