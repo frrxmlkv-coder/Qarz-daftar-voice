@@ -15,6 +15,27 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Robolectric SDK keshi
+        uses: actions/cache@v4
+        with:
+          path: ~/robolectric-sdk
+          key: robolectric-android-all-instrumented-14-robolectric-10818077-i7
+      - name: Robolectric SDK (bir marta yuklanadi, SHA1 tekshiriladi)
+        run: |
+          d=~/robolectric-sdk; n=android-all-instrumented-14-robolectric-10818077-i7.jar
+          p=org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$n
+          mkdir -p $d
+          if [ ! -s "$d/$n" ]; then
+            for m in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do
+              for i in 1 2 3; do
+                if curl -fsSL --retry 3 -o "$d/$n" "$m/$p" && curl -fsSL --retry 3 -o "$d/$n.sha1" "$m/$p.sha1"; then break 2; fi
+                rm -f "$d/$n"; sleep 15
+              done
+            done
+            echo "$(cut -c1-40 "$d/$n.sha1")  $d/$n" | sha1sum -c -
+          fi
+          echo "ROBOLECTRIC_SDK_DIR=$d" >> "$GITHUB_ENV"
+          ls -la $d
       - name: Imzo kalitini tayyorlash (GitHub Secrets)
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}

@@ -152,17 +152,23 @@ gradle.taskGraph.whenReady {
     }
 }
 
-// Robolectric Android kutubxonasini test paytida tarmoqdan emas, Gradle orqali (kesh va qayta urinish bilan) olish.
-// CI'da test vaqtidagi yuklash bir necha marta uzilib qolgan edi.
+// Robolectric Android kutubxonasi (android-all) test paytida tarmoqdan yuklanmaydi:
+// CI uni oldindan keshlangan papkaga qo'yadi (ROBOLECTRIC_SDK_DIR), lokal ishda Gradle yuklaydi.
+// Sabab: test vaqtidagi yuklash Maven Central'da 429 (Too Many Requests) bilan uzilib qolgan.
 val robolectricSdk: Configuration by configurations.creating { isTransitive = false }
 dependencies { robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7") }
+val ciRobolectricDir: String? = System.getenv("ROBOLECTRIC_SDK_DIR")
 val robolectricDir = layout.buildDirectory.dir("robolectric-sdk")
 val copyRobolectricSdk by tasks.registering(Copy::class) {
     from(robolectricSdk)
     into(robolectricDir)
 }
 tasks.withType<Test>().configureEach {
-    dependsOn(copyRobolectricSdk)
     systemProperty("robolectric.offline", "true")
-    systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.absolutePath)
+    if (ciRobolectricDir != null) {
+        systemProperty("robolectric.dependency.dir", ciRobolectricDir)
+    } else {
+        dependsOn(copyRobolectricSdk)
+        systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.absolutePath)
+    }
 }
