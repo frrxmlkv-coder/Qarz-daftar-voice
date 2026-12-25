@@ -43,8 +43,17 @@ jobs:
         with:
           name: QarzDaftarPro-GooglePlay-AAB
           path: app/build/outputs/bundle/playRelease/*.aab
-      - name: Unit testlar
+      - name: Unit, baza va migratsiya testlari
         run: ./gradlew testDirectDebugUnitTest
+      - name: Baza sxemasi o'zgarmaganini tekshirish
+        run: |
+          if ! git diff --exit-code -- app/schemas; then
+            echo "::error::Baza tuzilmasi o'zgardi, lekin app/schemas yangilanmagan. Versiyani oshiring, migratsiya va MigrationDataTest'ga test qo'shing, yangi sxemani commit qiling."
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain -- app/schemas)" ]; then
+            echo "::error::Yangi sxema fayli commit qilinmagan:"; git status --porcelain -- app/schemas; exit 1
+          fi
       - name: Test hisobotlari
         if: always()
         uses: actions/upload-artifact@v4

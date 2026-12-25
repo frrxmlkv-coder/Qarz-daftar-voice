@@ -69,6 +69,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+    // Migratsiya testlari eski sxemalarni (app/schemas/*.json) asset sifatida o'qiydi
+    sourceSets.getByName("test").assets.srcDir("$projectDir/schemas")
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -126,6 +132,10 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    // Room'ni JVM'da (emulyatorsiz) sinash: baza darajasidagi va migratsiya testlari
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.room:room-testing:2.6.1")
+    testImplementation("androidx.test:core-ktx:1.6.1")
 }
 
 // CI'da release yig'ilayotganda maxfiy kalit bo'lmasa – jimgina imzosiz/sinov kaliti bilan chiqarmasdan, aniq xato beramiz.
