@@ -144,6 +144,7 @@ Har bir bosqich: o'zgargan fayllar, funksiyalar, test va build natijasi, qolgan 
 - Xodim nomi o'zgartirilsa, eski savdolar statistikasi eski nom bilan qoladi (savdoda sotuv paytidagi ism saqlanadi).
 - Huquqlar rol bo'yicha belgilangan; har bir xodimga alohida huquq berish hozircha yo'q.
 - Xodimlar faqat shu telefonda; boshqa qurilmalarda ishlash 7-bosqichda (server).
+- CI: Maven Central GitHub serverlariga 429 (Too Many Requests) qaytargani uchun Robolectric fayllari (Android SDK 34/35, sqlite4java) oldindan yuklanib, SHA1 tekshirilib keshlanadi; testlar oflayn ishlaydi.
 
 ## 6-bosqich — mahsulot va savdo uchun ovoz va SMS ⏳
 Ovoz bilan sotish ("2 ta kola sotildi"), qoldiqni so'rash, kam qolgan tovar haqida eslatma; savdo/chek bo'yicha SMS.
