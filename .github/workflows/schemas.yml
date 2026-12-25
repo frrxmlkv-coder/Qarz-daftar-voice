@@ -1,0 +1,56 @@
+name: Baza sxemalarini tiklash
+
+# Bir martalik: eski baza versiyalarining (1, 2, 3) Room sxemalarini yaratib, app/schemas ga commit qiladi.
+# Haqiqiy migratsiya testlari (MigrationTestHelper) shu fayllarga tayanadi.
+on:
+  push:
+    branches: [sxema-tiklash]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  schemas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Sxemalarni yaratish
+        run: |
+          set -e
+          OUT="$RUNNER_TEMP/schemas"
+          mkdir -p "$OUT"
+          gen() {  # $1 = commit, $2 = versiya, $3 = ksp vazifasi
+            rm -rf "$RUNNER_TEMP/wt"
+            git worktree add -f "$RUNNER_TEMP/wt" "$1"
+            cd "$RUNNER_TEMP/wt"
+            sed -i 's/exportSchema = false/exportSchema = true/' app/src/main/java/uz/qarzdaftar/pro/database/AppDatabase.kt
+            if ! grep -q 'schemaDirectory\|room.schemaLocation' app/build.gradle.kts; then
+              printf '\nksp { arg("room.schemaLocation", "$projectDir/schemas") }\n' >> app/build.gradle.kts
+            fi
+            chmod +x gradlew
+            ./gradlew --no-daemon "$3" -q
+            cp "app/schemas/uz.qarzdaftar.pro.database.AppDatabase/$2.json" "$OUT/$2.json"
+            cd "$GITHUB_WORKSPACE"
+            git worktree remove --force "$RUNNER_TEMP/wt"
+          }
+          gen 81ae61e 1 :app:kspDebugKotlin
+          gen 632ab15 2 :app:kspDebugKotlin
+          gen HEAD 3 :app:kspDirectDebugKotlin
+          mkdir -p app/schemas/uz.qarzdaftar.pro.database.AppDatabase
+          cp "$OUT"/*.json app/schemas/uz.qarzdaftar.pro.database.AppDatabase/
+          ls -la app/schemas/uz.qarzdaftar.pro.database.AppDatabase/
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git add app/schemas
+          git commit -m "Baza sxemalari: 1, 2, 3-versiyalar (migratsiya testlari uchun)" || echo "o'zgarish yo'q"
+          git push origin HEAD:sxema-tiklash
