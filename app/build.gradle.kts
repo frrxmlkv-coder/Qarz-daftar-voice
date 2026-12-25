@@ -15,8 +15,8 @@ android {
         applicationId = "uz.qarzdaftar.pro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "2.4.0"
+        versionCode = 7
+        versionName = "2.5.0"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -128,6 +128,8 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     // Rasmdan matn tanish (oflayn, model ilova ichida)
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Shtrix-kod/QR skaner (Google Play xizmatlari orqali, kamera ruxsatisiz)
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")

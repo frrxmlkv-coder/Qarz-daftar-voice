@@ -733,3 +733,87 @@ Qarz Daftar Pro: sinov SMS	Qarz Daftar Pro: тестовое SMS
 ~Okt	Окт
 ~Noy	Ноя
 ~Dek	Дек
+# --- Mahsulot va ombor (2-bosqich) ---
+Mahsulotlar	Товары
+Mahsulot	Товар
+Ombor	Склад
+Ombor (qoldiq, kirim-chiqim)	Склад (остатки, приход-расход)
+Ombor qiymati	Стоимость склада
+Ombor qiymati (tannarxda)	Стоимость склада (по себестоимости)
+tannarxda	по себестоимости
+{} ta kam/tugagan	{} мало/закончилось
+{} ta mahsulot	{} товаров
+Arxivlangan	В архиве
+Barcha kategoriyalar	Все категории
+Boshlang'ich qoldiq	Начальный остаток
+Boshlang'ich qoldiq noto'g'ri	Неверный начальный остаток
+Chiqim	Расход
+Chiqim (yaroqsiz, sovg'a…)	Расход (брак, подарок…)
+Kirim	Приход
+Kirim (omborga keldi)	Приход (поступило на склад)
+Inventarizatsiya	Инвентаризация
+Farq yo'q – qoldiq to'g'ri	Разницы нет — остаток верный
+Harakat yo'q	Движений нет
+Kam qolgan	Мало осталось
+Kam qolgan ({})	Мало осталось ({})
+Tugagan	Закончилось
+Tugagan ({})	Закончилось ({})
+Yaroqlilik muddati yaqin/o'tgan ({})	Срок годности истекает/истёк ({})
+Kategoriya	Категория
+Kategoriyalar	Категории
+Kategoriyalar ({})	Категории ({})
+Kategoriya mahsulot qo'shishda yaratiladi	Категория создаётся при добавлении товара
+— Kategoriyasiz —	— Без категории —
+Mahsulot nomini kiriting	Введите название товара
+Mahsulot qo'shish	Добавить товар
+Mahsulot topilmadi	Товар не найден
+Mahsulot yo'q	Товаров нет
+Mahsulotni tahrirlash	Редактировать товар
+Yangi mahsulot	Новый товар
+Yangi mahsulot qo'shing yoki shtrix-kodni skanerlang.	Добавьте новый товар или отсканируйте штрихкод.
++ Yangi	+ Новый
+Minimal qoldiq	Минимальный остаток
+Minimal qoldiq noto'g'ri	Неверный минимальный остаток
+Miqdor manfiy bo'lishi mumkin emas	Количество не может быть отрицательным
+Miqdor noldan katta bo'lishi kerak	Количество должно быть больше нуля
+Miqdorni kiriting	Введите количество
+Miqdor, {}	Количество, {}
+Narx manfiy bo'lishi mumkin emas	Цена не может быть отрицательной
+Nomi	Название
+Nomi *	Название *
+Nomi yoki shtrix-kod…	Название или штрихкод…
+Nomini kiriting	Введите название
+Noto'g'ri harakat turi	Неверный тип движения
+O'lchov birligi	Единица измерения
+Ombor harakatlari	Движения по складу
+Omborda	На складе
+Omborda faqat {} bor	На складе только {}
+Qoldiq (kirim/chiqim orqali)	Остаток (через приход/расход)
+Savdo oynasida ko'rinmaydi	Не отображается в продаже
+Shtrix-kod / QR	Штрихкод / QR
+Skaner	Сканер
+Skaner xatosi	Ошибка сканера
+Skanerlash	Сканировать
+Sotuv narxi	Цена продажи
+Sotuv qiymati	Стоимость продажи
+Tannarx	Себестоимость
+Tekshirish	Проверить
+Yaroqlilik muddati	Срок годности
+Yetkazib beruvchi	Поставщик
+{} saqlandi	{} сохранено
+Haqiqiy qoldiq, {}	Фактический остаток, {}
+Kirim narxi (1 {})	Цена прихода (1 {})
+Hisob bo'yicha: {}. Sanab chiqilgan haqiqiy qoldiqni kiriting.	По учёту: {}. Введите фактический остаток после пересчёта.
+Ustama: {} ({}%)	Наценка: {} ({}%)
+{} ta mahsulotning tannarxi kiritilmagan — ombor qiymati va foyda to'liq emas.	У {} товаров не указана себестоимость — стоимость склада и прибыль неполные.
+Bu shtrix-kod «{}» mahsulotiga biriktirilgan	Этот штрихкод привязан к товару «{}»
+✓ Qoldiq harakatlar tarixiga mos: {}	✓ Остаток соответствует истории движений: {}
+⚠ Mos emas: saqlangan {}, tarix bo'yicha {}. Inventarizatsiya qiling.	⚠ Не совпадает: сохранено {}, по истории {}. Проведите инвентаризацию.
+Skaner ishga tushmadi. Google Play xizmatlari yangilanganini va birinchi marta internet borligini tekshiring.	Сканер не запустился. Проверьте, что сервисы Google Play обновлены и при первом запуске есть интернет.
+Farq: {}	Разница: {}
+dona	шт.
+quti	коробка
+paket	пакет
+blok	блок
+metr	метр
+litr	литр

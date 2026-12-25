@@ -1,5 +1,6 @@
 package uz.qarzdaftar.pro.feature.dashboard
 
+import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -121,6 +122,11 @@ fun DashboardScreen(nav: NavHostController) {
                     if (DashCard.TODAY.name !in s.hidden) add { m ->
                         StatCard("Bugun qaytarildi", Money.short(s.todayCollected), Icons.Default.Payments, fin.info, m,
                             "berildi: ${Money.short(s.todayGiven)} · to'landi: ${Money.short(s.todayPaidOut)}")
+                    }
+                    // Ombor kartasi faqat mahsulot qo'shilgandan keyin ko'rinadi (faqat qarz daftari ishlatuvchilarga xalaqit bermaydi)
+                    if (DashCard.STOCK.name !in s.hidden && s.productCount > 0) add { m ->
+                        StatCard("Ombor qiymati", Money.short(s.stockValue), Icons.Default.Warehouse, fin.warning, m,
+                            if (s.lowStock > 0) "${s.lowStock} ta kam/tugagan" else "tannarxda", onClick = { nav.navigate(Routes.INVENTORY) })
                     }
                 }
                 cards.chunked(columns).forEach { row ->

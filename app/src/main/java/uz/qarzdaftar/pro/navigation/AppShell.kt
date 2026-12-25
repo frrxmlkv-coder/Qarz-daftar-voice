@@ -1,5 +1,9 @@
 package uz.qarzdaftar.pro.navigation
 
+import uz.qarzdaftar.pro.feature.products.InventoryScreen
+import uz.qarzdaftar.pro.feature.products.ProductDetailScreen
+import uz.qarzdaftar.pro.feature.products.ProductEditScreen
+import uz.qarzdaftar.pro.feature.products.ProductsScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -95,6 +99,10 @@ object Routes {
     const val SCAN = "scan_import"
     const val SCANS = "scans"
     const val RATES = "rates"
+    const val PRODUCTS = "products"
+    const val INVENTORY = "inventory"
+    fun product(id: Long) = "product/$id"
+    fun productEdit(id: Long = 0, barcode: String = "") = "product_edit/$id?barcode=${android.net.Uri.encode(barcode)}"
     fun debts(filter: String) = "debts?filter=$filter"
 }
 
@@ -218,6 +226,16 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.REPORTS) { uz.qarzdaftar.pro.feature.reports.ReportsScreen(back) }
         composable(Routes.CALCULATOR) { uz.qarzdaftar.pro.feature.tools.CalculatorScreen(nav) }
         composable(Routes.RATES) { uz.qarzdaftar.pro.feature.tools.RatesScreen() }
+        composable(Routes.PRODUCTS) { ProductsScreen(nav) }
+        composable(Routes.INVENTORY) { InventoryScreen(nav) }
+        composable("product/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { ProductDetailScreen(nav) }
+        composable(
+            "product_edit/{id}?barcode={barcode}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType },
+                navArgument("barcode") { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { ProductEditScreen(nav) }
         composable("customer/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerDetailScreen(nav) }
         composable("customer_edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerEditScreen(nav) }
         composable(

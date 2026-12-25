@@ -28,10 +28,16 @@ enum class DashCard(val label: String) {
     WEEK_CHART("Kunlik qaytarilgan qarz (7 kun)"),
     MONTH_CHART("Qarzlar dinamikasi (6 oy)"),
     TOP("Eng katta qarzdorlar"),
+    STOCK("Ombor qiymati"),
 }
 
 data class DashboardState(
     val loading: Boolean = true,
+    /** Ombordagi tovarlar tannarxdagi qiymati. */
+    val stockValue: Long = 0,
+    /** Kam qolgan yoki tugagan mahsulotlar soni. */
+    val lowStock: Int = 0,
+    val productCount: Int = 0,
     val shopName: String = "",
     val receivable: Long = 0,
     val payable: Long = 0,
@@ -56,10 +62,16 @@ data class DashboardState(
 class DashboardViewModel @Inject constructor(
     debts: DebtRepository,
     private val settings: SettingsRepository,
+    commerce: uz.qarzdaftar.pro.data.CommerceRepository,
 ) : ViewModel() {
 
-    val state: StateFlow<DashboardState> = combine(debts.ledger, settings.settings) { l, s ->
-        build(l).copy(shopName = s.shopName, hidden = s.dashboardHidden, loading = false)
+    val state: StateFlow<DashboardState> = combine(debts.ledger, settings.settings, commerce.products) { l, s, products ->
+        val active = products.filter { !it.product.archived }
+        build(l).copy(
+            shopName = s.shopName, hidden = s.dashboardHidden, loading = false,
+            stockValue = active.sumOf { it.stockValue }, productCount = active.size,
+            lowStock = active.count { it.lowStock || it.product.stockMilli <= 0 },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardState())
 
     fun setHidden(hidden: Set<String>) = viewModelScope.launch { settings.setDashboardHidden(hidden) }

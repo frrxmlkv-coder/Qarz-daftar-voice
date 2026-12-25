@@ -1,5 +1,7 @@
 package uz.qarzdaftar.pro.feature.settings
 
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -126,6 +128,8 @@ class SettingsViewModel @Inject constructor(
 @Composable
 fun MoreScreen(nav: NavHostController) {
     val items = listOf(
+        Triple(Icons.Default.Inventory2, "Mahsulotlar", Routes.PRODUCTS),
+        Triple(Icons.Default.Warehouse, "Ombor (qoldiq, kirim-chiqim)", Routes.INVENTORY),
         Triple(Icons.Default.DocumentScanner, "Daftardan import (rasm orqali)", Routes.SCAN),
         Triple(Icons.AutoMirrored.Filled.ReceiptLong, "Barcha qarzlar", Routes.DEBTS),
         Triple(Icons.Default.CalendarMonth, "To'lov muddatlari (kalendar)", Routes.CALENDAR),
