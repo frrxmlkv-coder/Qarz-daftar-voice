@@ -34,5 +34,35 @@ Har bir bosqich: o'zgargan fayllar, funksiyalar, test va build natijasi, qolgan 
 - UI (Compose) uchun avtomatik test hali yo'q.
 - `gradle/actions/setup-gradle@v4` va `upload-artifact@v4` Node 20 ogohlantirishi (ishlaydi, keyinroq yangilanadi).
 
-## 2-bosqich — mahsulot va ombor ⏳
-Bazadagi tayyor jadvallar (`categories`, `products`, `stock_movements`) ustiga repository, use-case va ekranlar.
+## 2-bosqich — mahsulot va ombor ✅ (2026-12-26)
+
+### Bajarildi
+- **Mahsulotlar:** nom, kategoriya, o'lchov birligi (dona, kg, litr, metr, quti, paket, blok), tannarx, sotuv narxi, ustama, minimal qoldiq, yetkazib beruvchi, yaroqlilik muddati, arxiv.
+- **Shtrix-kod/QR:** Google Play xizmatlari skaneri (kamera ruxsatisiz); bir shtrix-kod faqat bitta mahsulotga.
+- **Ombor:** kirim (o'rtacha og'irlikdagi tannarx bilan), chiqim (qoldiqdan ko'p chiqarib bo'lmaydi), inventarizatsiya; kam qolgan, tugagan va muddati yaqin ro'yxatlari; qoldiqni harakatlar tarixi bo'yicha tekshirish.
+- **Bosh sahifa:** "Ombor qiymati" kartasi (faqat mahsulot qo'shilgandan keyin ko'rinadi).
+- **Menyu:** "Ko'proq" → Mahsulotlar, Ombor. Pastki menyu o'zgarmadi.
+- Kod 2a19c58 ("faqat qarz daftari") da olib tashlangan versiyadan tiklandi; baza jadvallari o'shandan beri bor edi, migratsiya kerak bo'lmadi.
+
+### Tuzatilgan xato
+- O'rtacha tannarx hisobida katta miqdorlarda `Long` overflow — `BigInteger` bilan hisoblanadi.
+
+### O'zgargan fayllar
+- yangi: `core/Scanner.kt`, `data/CommerceRepository.kt`, `domain/SaleMath.kt`, `domain/usecase/CommerceUseCases.kt`, `feature/products/ProductScreens.kt`, `ProductViewModels.kt`
+- o'zgardi: `navigation/AppShell.kt`, `feature/settings/SettingsScreens.kt`, `feature/dashboard/*`, `AndroidManifest.xml`, `app/build.gradle.kts`, `assets/i18n_ru.tsv` (+82 tarjima)
+- testlar: `ProductStockDbTest.kt` (10), `SaleMathTest.kt` (qaytarildi)
+
+### Test va build
+| | Natija |
+|---|---|
+| Unit testlar | 124 ta ✅ |
+| Qoldiq = harakatlar yig'indisi | ✅ |
+| Build, versiya 2.5.0 (7) | ✅ |
+
+### Qolgan muammolar
+- Yangi mahsulotni saqlashda takroriy bosishdan himoya faqat tugma darajasida (bazada `requestId` yo'q).
+- Skaner birinchi marta ishlaganda internet kerak (Google Play moduli yuklanadi).
+- `CommerceUseCases.kt` dagi savdo va qaytarish mantiqi tiklangan, lekin ekrani 3-bosqichda ulanadi.
+
+## 3-bosqich — POS savdo ⏳
+Savdo oynasi (naqd, karta, nasiya, aralash, chegirma), chek PDF, savdo tarixi, qaytarish.
