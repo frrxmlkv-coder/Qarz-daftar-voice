@@ -72,8 +72,9 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
-    // Migratsiya testlari eski sxemalarni (app/schemas/*.json) asset sifatida o'qiydi
-    sourceSets.getByName("test").assets.srcDir("$projectDir/schemas")
+    // Migratsiya testlari (Robolectric) eski sxemalarni (app/schemas/*.json) ilova asset'idan o'qiydi.
+    // Faqat debug build'ga qo'shiladi – release APK/AAB'ga kirmaydi.
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
 
     buildFeatures {
         compose = true
