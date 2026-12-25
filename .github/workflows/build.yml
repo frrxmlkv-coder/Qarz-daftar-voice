@@ -19,7 +19,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/robolectric-sdk
-          key: robolectric-offline-14-10818077-i7-sqlite4java-1.0.392
+          key: robolectric-offline-14-15-i7-sqlite4java-1.0.392
       # Robolectric test paytida Android kutubxonasi va SQLite'ni tarmoqdan oladi; Maven Central 429 qaytargani uchun
       # ular oldindan yuklanadi (SHA1 tekshiriladi), keshlanadi va testlar oflayn ishlaydi.
       - name: Robolectric fayllari (bir marta yuklanadi)
@@ -38,6 +38,8 @@ jobs:
             return 1
           }
           fetch org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/android-all-instrumented-14-robolectric-10818077-i7.jar android-all-instrumented-14-robolectric-10818077-i7.jar
+          # Robolectric 4.14 eng yuqori SDK (35) ni ham so'raydi
+          fetch org/robolectric/android-all-instrumented/15-robolectric-12650502-i7/android-all-instrumented-15-robolectric-12650502-i7.jar android-all-instrumented-15-robolectric-12650502-i7.jar
           fetch com/almworks/sqlite4java/sqlite4java/1.0.392/sqlite4java-1.0.392.jar sqlite4java-1.0.392.jar
           fetch com/almworks/sqlite4java/libsqlite4java-linux-amd64/1.0.392/libsqlite4java-linux-amd64-1.0.392.so libsqlite4java-linux-amd64-1.0.392.so
           echo "ROBOLECTRIC_SDK_DIR=$d" >> "$GITHUB_ENV"
