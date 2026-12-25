@@ -93,5 +93,31 @@ Har bir bosqich: o'zgargan fayllar, funksiyalar, test va build natijasi, qolgan 
 - Naqd va karta tushumi hali kassaga yozilmaydi — 4-bosqichda (kassa va moliya) ulanadi.
 - CI'da Robolectric kutubxonasi tarmoqdan yuklanadi; bir marta yuklashda vaqtinchalik xato bo'ldi (qayta ishga tushirish bilan o'tdi). Keshlash qo'shiladi.
 
-## 4-bosqich — kassa va moliya ⏳
-Kassa va hisoblar (naqd, karta), daromad va xarajatlar, foyda-zarar; savdo va qarz to'lovlari kassaga avtomatik yoziladi.
+## 4-bosqich — kassa va moliya ✅ (2026-12-26)
+
+### Bajarildi
+- **Baza v4:** `cash_entries` jadvali, `MIGRATION_3_4`. Eski ma'lumotlar o'zgarmaydi (1→4 testi bilan).
+- **Avtomatik yozuvlar (o'sha tranzaksiyada):** savdo naqd va karta qismi, naqd qaytarish, qarz to'lovlari (qarz berganlar → kirim, o'zim qaytarsam → chiqim). Nasiya va "qarzdan ayirish" pul emas, kassaga yozilmaydi.
+- To'lov bekor qilinsa, kassa yozuvi ham bekor bo'ladi. To'lov oynasida **naqd / karta** tanlovi.
+- **Qo'lda:** kirim (boshqa daromad, boshlang'ich qoldiq, sarmoya), xarajat (ijara, maosh, kommunal, transport, soliq, tovar xaridi, egasi oldi, boshqa), o'tkazma (naqd ↔ karta), **kassa sanog'i** (farq yoziladi). Bekor qilish sabab bilan, audit bilan.
+- **Foyda-zarar:** savdo − qaytarish − tannarx = yalpi foyda; + boshqa daromad ± kassa farqi − xarajatlar = sof foyda. Tovar xaridi, o'tkazma va egasi olgan pul foydaga kirmaydi (ikki marta hisoblanmasin).
+- Pul oqimi davr va hisob bo'yicha. Bosh sahifada "Kassada" kartasi. Zaxira nusxaga kassa kiradi.
+
+### O'zgargan fayllar
+- yangi: `domain/model/FinanceEnums.kt`, `database/FinanceEntities.kt`, `domain/Finance.kt`, `domain/usecase/FinanceUseCases.kt`, `feature/finance/*`, `test/.../FinanceDbTest.kt` (12), `app/schemas/.../4.json`
+- o'zgardi: `AppDatabase.kt`, `AppModule.kt`, `DebtUseCases.kt`, `CommerceUseCases.kt`, `BackupRepository.kt`, `PaymentDialog.kt` va chaqiruvchilari, dashboard, menyu, `i18n_ru.tsv` (+67), migratsiya testlari, `build.yml`
+
+### Test va build
+| | Natija |
+|---|---|
+| Unit testlar | 151 ta ✅ |
+| Migratsiya 3→4, 1→4 | ✅ |
+| Build, versiya 2.7.0 (9) | ✅ |
+
+### Qolgan muammolar
+- Kassa 2.7.0 dan boshlab yuritiladi: eski savdo va to'lovlar orqaga yozilmaydi. Foydalanuvchi bir marta "Sanoq" bilan haqiqiy pulni kiritadi.
+- Ombor kirimi (tovar xaridi) kassaga avtomatik yozilmaydi — qo'lda "Xarajat → Tovar xaridi".
+- Qarz berishning o'zi (naqd pul qarzga berish) kassadan avtomatik chiqmaydi: qarz tovar bilan ham bo'lishi mumkin.
+
+## 5-bosqich — CRM va xodimlar ⏳
+Mijoz kartasi kengaytiriladi (savdo tarixi, chegirma), xodimlar va rollar (sotuvchi faqat savdo qila oladi), har bir amal kim tomonidan qilingani.
