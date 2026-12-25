@@ -1,6 +1,8 @@
 package uz.qarzdaftar.pro.domain.usecase
 
 import androidx.room.withTransaction
+import uz.qarzdaftar.pro.domain.Session
+import uz.qarzdaftar.pro.domain.model.Perm
 import uz.qarzdaftar.pro.domain.model.CashAccount
 import uz.qarzdaftar.pro.domain.model.CashCategory
 import uz.qarzdaftar.pro.domain.model.CashDirection
@@ -27,6 +29,7 @@ const val AUDIT_SALE = "sale"
 class SaveProductUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     /** initialStockMilli – faqat yangi mahsulot uchun (kirim harakati sifatida yoziladi). */
     suspend operator fun invoke(p: ProductEntity, initialStockMilli: Long, requestId: String): Result<Long> = runCatching {
+        Session.require(Perm.PRODUCTS)
         val name = p.name.trim().replace(Regex("\\s+"), " ")
         if (name.isEmpty()) throw ValidationException("Mahsulot nomini kiriting")
         if (p.salePrice < 0 || p.costPrice < 0) throw ValidationException("Narx manfiy bo'lishi mumkin emas")
@@ -80,6 +83,7 @@ class StockMoveUseCase @Inject constructor(private val db: AppDatabase, private 
     suspend operator fun invoke(
         productId: Long, type: MovementType, qtyMilli: Long, unitCost: Long, note: String, requestId: String,
     ): Result<Long> = runCatching {
+        Session.require(Perm.PRODUCTS)
         if (type !in setOf(MovementType.IN, MovementType.OUT, MovementType.ADJUST)) throw ValidationException("Noto'g'ri harakat turi")
         if (qtyMilli < 0 || (type != MovementType.ADJUST && qtyMilli == 0L)) throw ValidationException("Miqdorni kiriting")
         db.withTransaction {
@@ -151,6 +155,7 @@ class CreateSaleUseCase @Inject constructor(
     private val createDebt: CreateDebtUseCase,
 ) {
     suspend operator fun invoke(s: NewSale): Result<Long> = runCatching {
+        Session.require(Perm.SELL)
         if (s.lines.isEmpty()) throw ValidationException("Savatcha bo'sh")
         if (s.lines.any { it.qtyMilli <= 0 }) throw ValidationException("Miqdor noldan katta bo'lishi kerak")
         if (s.lines.any { it.price < 0 }) throw ValidationException("Narx manfiy bo'lishi mumkin emas")
@@ -178,7 +183,7 @@ class CreateSaleUseCase @Inject constructor(
                 SaleEntity(
                     receiptNo = receipt, customerId = s.customerId, subtotal = subtotal, discount = s.discount, total = total,
                     paidCash = s.paidCash, paidCard = s.paidCard, debtAmount = s.debtAmount, costTotal = costTotal, costKnown = costKnown,
-                    note = s.note.trim(), source = s.source, requestId = s.requestId,
+                    note = s.note.trim(), source = s.source, requestId = s.requestId, staffName = Session.actorName,
                 )
             )
             s.lines.forEachIndexed { i, l ->
@@ -226,6 +231,7 @@ class ReturnSaleItemUseCase @Inject constructor(
     private val addPayment: AddPaymentUseCase,
 ) {
     suspend operator fun invoke(saleItemId: Long, qtyMilli: Long, mode: RefundMode, note: String, requestId: String): Result<Long> = runCatching {
+        Session.require(Perm.RETURN)
         if (qtyMilli <= 0) throw ValidationException("Qaytariladigan miqdorni kiriting")
         db.withTransaction {
             db.sales().returnByRequest(requestId)?.let { return@withTransaction it.amount }

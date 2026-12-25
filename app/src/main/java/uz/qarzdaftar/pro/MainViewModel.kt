@@ -34,6 +34,10 @@ class MainViewModel @Inject constructor(private val settingsRepo: SettingsReposi
             _locked.value = s.pinEnabled
             _ready.value = true
         }
+        // "Chiqish" (xodim almashishi) – darhol qulflash
+        viewModelScope.launch {
+            uz.qarzdaftar.pro.domain.Session.lockRequests.collect { if (settings.value?.pinEnabled == true) _locked.value = true }
+        }
     }
 
     fun unlock() { _locked.value = false }

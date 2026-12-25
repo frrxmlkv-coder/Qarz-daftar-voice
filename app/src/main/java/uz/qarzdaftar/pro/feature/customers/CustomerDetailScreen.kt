@@ -79,6 +79,7 @@ fun CustomerDetailScreen(nav: NavHostController) {
     val vm: CustomerDetailViewModel = hiltViewModel()
     val s by vm.state.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val purchases by vm.purchases.collectAsStateWithLifecycle()
     val smsDraft by vm.smsDraft.collectAsStateWithLifecycle()
     val deleted by vm.deleted.collectAsStateWithLifecycle()
     val snackbar = LocalSnackbar.current
@@ -190,6 +191,7 @@ fun CustomerDetailScreen(nav: NavHostController) {
                         Tab(tab == 0, { tab = 0 }, text = { Text("Ochiq (${s.debts.count { it.isOpen }})") })
                         Tab(tab == 1, { tab = 1 }, text = { Text("Yopilgan") })
                         Tab(tab == 2, { tab = 2 }, text = { Text("Tarix") })
+                        Tab(tab == 3, { tab = 3 }, text = { Text("Xaridlar") })
                     }
                 }
                 when (tab) {
@@ -198,12 +200,44 @@ fun CustomerDetailScreen(nav: NavHostController) {
                         if (list.isEmpty()) item { Text(if (tab == 0) "Ochiq qarz yo'q" else "Yopilgan qarz yo'q", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
                         items(list, key = { it.debt.id }) { d -> DebtRow(d, showName = false) { nav.navigate(Routes.debt(d.debt.id)) } }
                     }
+                    3 -> {
+                        if (purchases.isEmpty()) item {
+                            Text("Bu mijoz nomiga savdo yo'q. Savdo oynasida mijozni tanlang.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
+                        } else item {
+                            val month = Dates.startOfDay(Dates.today().minusDays(29))
+                            val total = purchases.sumOf { it.netTotal }
+                            Column(Modifier.padding(vertical = 6.dp)) {
+                                InfoRow("Jami xarid", Money.format(total))
+                                InfoRow("30 kunda", Money.format(purchases.filter { it.sale.createdAt >= month }.sumOf { it.netTotal }))
+                                InfoRow("Cheklar", purchases.size.toString())
+                                InfoRow("O'rtacha chek", Money.format(total / purchases.size))
+                                InfoRow("Oxirgi xarid", Dates.formatDayTime(purchases.maxOf { it.sale.createdAt }))
+                            }
+                        }
+                        items(purchases.take(50), key = { "p" + it.sale.id }) { p ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable { nav.navigate(Routes.sale(p.sale.id)) }.padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Chek №${p.sale.receiptNo}", fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        "${Dates.formatDayTime(p.sale.createdAt)} · ${p.itemsCount} ta mahsulot" +
+                                            (if (p.sale.debtAmount > 0) " · nasiya ${Money.format(p.sale.debtAmount, false)}" else ""),
+                                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text(Money.format(p.netTotal, false), fontWeight = FontWeight.Bold)
+                            }
+                            HorizontalDivider()
+                        }
+                    }
                     else -> {
                         if (history.isEmpty()) item { Text("Yozuv yo'q", modifier = Modifier.padding(8.dp)) }
                         items(history, key = { it.id }) { h ->
                             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                                 Text(h.details, fontSize = 14.sp)
-                                Text("${Dates.formatDayTime(h.createdAt)} · ${h.action}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${Dates.formatDayTime(h.createdAt)} · ${h.action}" + (if (h.actor.isNotBlank()) " · ${h.actor}" else ""), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             HorizontalDivider()
                         }

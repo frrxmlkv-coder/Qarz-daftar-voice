@@ -114,6 +114,8 @@ data class AuditLogEntity(
     val action: String,
     val details: String,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Kim bajardi (xodim ismi; egasi uchun bo'sh). */
+    @androidx.room.ColumnInfo(defaultValue = "") val actor: String = "",
 )
 
 @Entity(tableName = "voice_commands", indices = [Index("createdAt")])

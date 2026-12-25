@@ -80,13 +80,28 @@ import javax.inject.Inject
 class SecurityViewModel @Inject constructor(
     private val repo: SettingsRepository,
     private val audit: AuditLogger,
+    private val findStaff: uz.qarzdaftar.pro.domain.usecase.FindStaffByPinUseCase,
+    private val staffDao: uz.qarzdaftar.pro.database.StaffDao,
 ) : ViewModel() {
     val settings = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+    /** Faol xodimlar soni: bor bo'lsa barmoq izi o'chiriladi (telefonda xodim barmog'i ham bo'lishi mumkin). */
+    val staffCount = staffDao.observeActiveCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    private val _events = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 2)
+    val events = _events
+
+    suspend fun staffByPin(pin: String) = findStaff(pin)
+    suspend fun hasStaff() = staffDao.active().isNotEmpty()
 
     suspend fun verify(pin: String) = repo.verifyPin(pin)
     suspend fun lockedUntil() = repo.lockedUntil()
-    fun setPin(pin: String) = viewModelScope.launch { repo.setPin(pin); audit.log(AuditLogger.SETTINGS, 0, "pin", "PIN-kod o'rnatildi/o'zgartirildi") }
-    fun removePin() = viewModelScope.launch { repo.removePin(); audit.log(AuditLogger.SETTINGS, 0, "pin", "PIN-kod o'chirildi") }
+    fun setPin(pin: String) = viewModelScope.launch {
+        if (findStaff(pin) != null) { _events.emit("Bu PIN xodimda bor — boshqasini tanlang"); return@launch }
+        repo.setPin(pin); audit.log(AuditLogger.SETTINGS, 0, "pin", "PIN-kod o'rnatildi/o'zgartirildi")
+    }
+    fun removePin() = viewModelScope.launch {
+        if (staffCount.value > 0) { _events.emit("Xodimlar bor — avval ularni faolsizlantiring. Aks holda istalgan kishi egasi bo'lib kiradi"); return@launch }
+        repo.removePin(); audit.log(AuditLogger.SETTINGS, 0, "pin", "PIN-kod o'chirildi")
+    }
     fun setBiometric(v: Boolean) = viewModelScope.launch { repo.setBiometric(v) }
     fun setAutoLock(m: Int) = viewModelScope.launch { repo.setAutoLock(m) }
     fun setSecureScreen(v: Boolean) = viewModelScope.launch { repo.setSecureScreen(v) }
@@ -119,15 +134,18 @@ fun LockScreen(biometricEnabled: Boolean, onUnlocked: () -> Unit) {
     var success by remember { mutableStateOf(false) }
     var lockedSeconds by remember { mutableIntStateOf(0) }
     var forgot by remember { mutableStateOf(false) }
-    val canBio = biometricEnabled && biometricAvailable(context)
+    val staffCount by vm.staffCount.collectAsStateWithLifecycle()
+    val canBio = biometricEnabled && biometricAvailable(context) && staffCount == 0
 
-    fun unlockAnimated() = scope.launch { success = true; delay(220); onUnlocked() }
+    fun unlockAnimated(actor: uz.qarzdaftar.pro.domain.Actor = uz.qarzdaftar.pro.domain.Session.OWNER) = scope.launch {
+        uz.qarzdaftar.pro.domain.Session.set(actor); success = true; delay(220); onUnlocked()
+    }
 
     LaunchedEffect(Unit) {
         val until = vm.lockedUntil()
         val now = System.currentTimeMillis()
         lockedSeconds = if (until > now) ((until - now) / 1000 + 1).toInt() else 0
-        if (canBio && lockedSeconds == 0) (context as? FragmentActivity)?.let { showBiometric(it) { unlockAnimated() } }
+        if (canBio && !vm.hasStaff() && lockedSeconds == 0) (context as? FragmentActivity)?.let { showBiometric(it) { unlockAnimated() } }
     }
     LaunchedEffect(lockedSeconds) {
         if (lockedSeconds > 0) { delay(1000); lockedSeconds -= 1 }
@@ -136,7 +154,7 @@ fun LockScreen(biometricEnabled: Boolean, onUnlocked: () -> Unit) {
     val name = settings.ownerName.trim()
     PinScreen(
         title = if (name.isNotEmpty()) "${greeting()}, $name" else greeting(),
-        subtitle = (settings.shopName.ifBlank { "Qarz Daftar Pro" }) + " · PIN-kodni kiriting",
+        subtitle = (settings.shopName.ifBlank { "Qarz Daftar Pro" }) + if (staffCount > 0) " · O'z PIN-kodingizni kiriting" else " · PIN-kodni kiriting",
         errorText = error,
         errorSignal = errorSignal,
         successSignal = success,
@@ -152,7 +170,9 @@ fun LockScreen(biometricEnabled: Boolean, onUnlocked: () -> Unit) {
                     errorSignal++
                     return@launch
                 }
-                if (vm.verify(pin)) unlockAnimated()
+                val staff = vm.staffByPin(pin)
+                if (staff != null) unlockAnimated(staff)
+                else if (vm.verify(pin)) unlockAnimated()
                 else {
                     val u2 = vm.lockedUntil()
                     if (u2 > System.currentTimeMillis()) lockedSeconds = ((u2 - System.currentTimeMillis()) / 1000 + 1).toInt()
@@ -226,7 +246,10 @@ fun SecurityScreen(onBack: () -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var setting by remember { mutableStateOf(false) }
-    val bioAvailable = biometricAvailable(context)
+    val staffCount by vm.staffCount.collectAsStateWithLifecycle()
+    val bioAvailable = biometricAvailable(context) && staffCount == 0
+    val snackbar = uz.qarzdaftar.pro.navigation.LocalSnackbar.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.events.collect { snackbar.showSnackbar(it) } }
 
     ScreenScaffold("Xavfsizlik", onBack = onBack) { padding ->
         ScreenBox {
@@ -241,7 +264,11 @@ fun SecurityScreen(onBack: () -> Unit) {
                             HorizontalDivider()
                             ToggleRow(
                                 "Barmoq izi / yuz bilan kirish",
-                                if (bioAvailable) "Telefon biometrikasi" else "Bu telefonda biometrika sozlanmagan",
+                                when {
+                                    staffCount > 0 -> "Xodimlar bor — faqat PIN bilan kiriladi"
+                                    bioAvailable -> "Telefon biometrikasi"
+                                    else -> "Bu telefonda biometrika sozlanmagan"
+                                },
                                 s.biometricEnabled && bioAvailable, enabled = bioAvailable,
                             ) { vm.setBiometric(it) }
                         }

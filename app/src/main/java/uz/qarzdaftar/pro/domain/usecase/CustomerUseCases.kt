@@ -1,6 +1,8 @@
 package uz.qarzdaftar.pro.domain.usecase
 
 import androidx.room.withTransaction
+import uz.qarzdaftar.pro.domain.Session
+import uz.qarzdaftar.pro.domain.model.Perm
 import uz.qarzdaftar.pro.core.Dates
 import uz.qarzdaftar.pro.data.AuditLogger
 import uz.qarzdaftar.pro.database.AppDatabase
@@ -56,6 +58,7 @@ class SaveCustomerUseCase @Inject constructor(private val db: AppDatabase, priva
 
 class ArchiveCustomerUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(id: Long, archived: Boolean): Result<Unit> = runCatching {
+        Session.require(Perm.DEBT_EDIT)
         val c = db.customers().get(id) ?: throw ValidationException("Mijoz topilmadi")
         db.customers().update(c.copy(archived = archived, updatedAt = Dates.now()))
         audit.log(AuditLogger.CUSTOMER, id, if (archived) "archive" else "unarchive", c.name)
@@ -65,6 +68,7 @@ class ArchiveCustomerUseCase @Inject constructor(private val db: AppDatabase, pr
 /** Mijozni o'chirish – faqat ochiq qarzi bo'lmasa. Yozuv bazada qoladi (deletedAt), tiklash mumkin. */
 class DeleteCustomerUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(id: Long): Result<Unit> = runCatching {
+        Session.require(Perm.DEBT_EDIT)
         db.withTransaction {
             val c = db.customers().get(id) ?: throw ValidationException("Mijoz topilmadi")
             val open = db.debts().allDebts().filter { it.customerId == id }.any { d ->

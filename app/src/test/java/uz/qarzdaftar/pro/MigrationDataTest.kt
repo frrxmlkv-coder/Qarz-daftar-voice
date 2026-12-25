@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +29,7 @@ class MigrationDataTest {
     @get:Rule
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
 
-    private val allMigrations = arrayOf(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+    private val allMigrations = arrayOf(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
 
     private fun seedVersion1() {
         helper.createDatabase(dbName, 1).apply {
@@ -68,10 +69,15 @@ class MigrationDataTest {
         helper.runMigrationsAndValidate(dbName, 4, true, AppDatabase.MIGRATION_3_4).close()
     }
 
+    @Test fun migrate4To5_schemaValid() {
+        helper.createDatabase(dbName, 4).close()
+        helper.runMigrationsAndValidate(dbName, 5, true, AppDatabase.MIGRATION_4_5).close()
+    }
+
     /** Eng muhim holat: eng eski versiyadan eng yangisiga, ma'lumot yo'qolmasdan. */
     @Test fun migrateAll_keepsUserData() = runBlocking {
         seedVersion1()
-        helper.runMigrationsAndValidate(dbName, 4, true, *allMigrations).close()
+        helper.runMigrationsAndValidate(dbName, 5, true, *allMigrations).close()
 
         val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, dbName)
             .addMigrations(*allMigrations)
@@ -90,6 +96,9 @@ class MigrationDataTest {
             assertEquals(800_000L, remaining)
             // Yangi kassa jadvali bo'sh va ishlaydi
             assertEquals(0L, db.finance().balance("CASH"))
+            // Xodimlar jadvali bo'sh, eski audit yozuvlari egasiniki (actor bo'sh)
+            assertEquals(0, db.staff().all().size)
+            assertTrue(db.audit().all().all { it.actor.isEmpty() })
         } finally {
             db.close()
         }

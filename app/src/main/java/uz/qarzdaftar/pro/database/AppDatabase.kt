@@ -13,6 +13,7 @@ import uz.qarzdaftar.pro.domain.model.RefundMode
 import uz.qarzdaftar.pro.domain.model.CashAccount
 import uz.qarzdaftar.pro.domain.model.CashCategory
 import uz.qarzdaftar.pro.domain.model.CashDirection
+import uz.qarzdaftar.pro.domain.model.Role
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
@@ -35,6 +36,8 @@ class Converters {
     @TypeConverter fun cashDir(v: String): CashDirection = CashDirection.valueOf(v)
     @TypeConverter fun cashCat(v: CashCategory): String = v.name
     @TypeConverter fun cashCat(v: String): CashCategory = CashCategory.valueOf(v)
+    @TypeConverter fun role(v: Role): String = v.name
+    @TypeConverter fun role(v: String): Role = Role.valueOf(v)
 }
 
 @Database(
@@ -44,9 +47,9 @@ class Converters {
         CategoryEntity::class, ProductEntity::class, StockMovementEntity::class,
         SaleEntity::class, SaleItemEntity::class, ReturnEntity::class,
         DebtInstallmentEntity::class, AttachmentEntity::class,
-        CashEntryEntity::class,
+        CashEntryEntity::class, StaffEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -61,6 +64,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun sales(): SalesDao
     abstract fun extras(): ExtrasDao
     abstract fun finance(): FinanceDao
+    abstract fun staff(): StaffDao
 
     companion object {
         const val NAME = "qarz_daftar_pro.db"
@@ -85,6 +89,19 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_3_4_SQL.forEach { db.execSQL(it) }
             }
         }
+
+        /** 4 → 5: xodimlar; audit va savdoda "kim bajardi". */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_4_5_SQL.forEach { db.execSQL(it) }
+            }
+        }
+
+        val MIGRATION_4_5_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `staff` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `role` TEXT NOT NULL, `pinSalt` TEXT NOT NULL, `pinHash` TEXT NOT NULL, `active` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+            "ALTER TABLE `audit_logs` ADD COLUMN `actor` TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE `sales` ADD COLUMN `staffName` TEXT NOT NULL DEFAULT ''",
+        )
 
         val MIGRATION_3_4_SQL = listOf(
             "CREATE TABLE IF NOT EXISTS `cash_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `account` TEXT NOT NULL, `direction` TEXT NOT NULL, `category` TEXT NOT NULL, `amount` INTEGER NOT NULL, `refType` TEXT NOT NULL, `refId` INTEGER, `note` TEXT NOT NULL, `cancelled` INTEGER NOT NULL, `cancelReason` TEXT NOT NULL, `requestId` TEXT NOT NULL, `date` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",

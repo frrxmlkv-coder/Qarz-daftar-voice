@@ -146,6 +146,14 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
     /** Juda ko'p noto'g'ri urinishdan keyin vaqtincha bloklanadi. */
     suspend fun lockedUntil(): Long = ds.data.first()[K.lockUntil] ?: 0L
 
+    /** Egasining PIN-iga tengmi – urinishlar hisobiga kirmaydi (xodim PIN-ini tekshirish uchun). */
+    suspend fun matchesOwnerPin(pin: String): Boolean {
+        val p = ds.data.first()
+        val salt = p[K.pinSalt]?.let { unb64(it) } ?: return false
+        val expected = p[K.pinHash]?.let { unb64(it) } ?: return false
+        return MessageDigest.isEqual(hash(pin, salt), expected)
+    }
+
     suspend fun verifyPin(pin: String): Boolean {
         val p = ds.data.first()
         val salt = p[K.pinSalt]?.let { unb64(it) } ?: return true

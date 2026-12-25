@@ -231,7 +231,7 @@ fun DebtDetailScreen(nav: NavHostController) {
                     items(history, key = { "h${it.id}" }) { h ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             Text(h.details, fontSize = 13.sp)
-                            Text(Dates.formatDayTime(h.createdAt), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(Dates.formatDayTime(h.createdAt) + (if (h.actor.isNotBlank()) " · ${h.actor}" else ""), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         HorizontalDivider()
                     }

@@ -24,6 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
@@ -42,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
 import uz.qarzdaftar.pro.design.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -129,35 +132,60 @@ class SettingsViewModel @Inject constructor(
 
 @Composable
 fun MoreScreen(nav: NavHostController) {
-    val items = listOf(
-        Triple(Icons.Default.PointOfSale, "Savdo (kassa)", Routes.POS),
-        Triple(Icons.Default.History, "Savdo tarixi va qaytarish", Routes.SALES),
-        Triple(Icons.Default.AccountBalanceWallet, "Kassa va moliya (xarajat, foyda)", Routes.FINANCE),
-        Triple(Icons.Default.Inventory2, "Mahsulotlar", Routes.PRODUCTS),
-        Triple(Icons.Default.Warehouse, "Ombor (qoldiq, kirim-chiqim)", Routes.INVENTORY),
-        Triple(Icons.Default.DocumentScanner, "Daftardan import (rasm orqali)", Routes.SCAN),
-        Triple(Icons.AutoMirrored.Filled.ReceiptLong, "Barcha qarzlar", Routes.DEBTS),
-        Triple(Icons.Default.CalendarMonth, "To'lov muddatlari (kalendar)", Routes.CALENDAR),
-        Triple(Icons.Default.Assessment, "Hisobotlar (PDF, Excel)", Routes.REPORTS),
-        Triple(Icons.Default.Mic, "Ovozli yordamchi", Routes.VOICE),
-        Triple(Icons.Default.Sms, "SMS shablonlari", Routes.SMS_TEMPLATES),
-        Triple(Icons.AutoMirrored.Filled.ListAlt, "SMS tarixi", Routes.SMS_LOGS),
-        Triple(Icons.Default.Archive, "Arxiv va o'chirilgan mijozlar", Routes.ARCHIVE),
-        Triple(Icons.Default.Backup, "Zaxira nusxasi va tiklash", Routes.BACKUP),
-        Triple(Icons.Default.Security, "Xavfsizlik (PIN, barmoq izi)", Routes.SECURITY),
-        Triple(Icons.Default.History, "Audit jurnali", Routes.AUDIT),
-        Triple(Icons.Default.Settings, "Sozlamalar (dizayn, til, ovoz)", Routes.SETTINGS),
-        Triple(Icons.Default.Info, "Ilova haqida", Routes.ABOUT),
+    val actor by uz.qarzdaftar.pro.domain.Session.current.collectAsStateWithLifecycle()
+    val staffVm: uz.qarzdaftar.pro.feature.staff.StaffViewModel = hiltViewModel()
+    val staffCount by staffVm.activeCount.collectAsStateWithLifecycle()
+    val P = uz.qarzdaftar.pro.domain.model.Perm
+    val all = listOf(
+        Triple(Icons.Default.PointOfSale, "Savdo (kassa)", Routes.POS) to P.SELL,
+        Triple(Icons.Default.History, "Savdo tarixi va qaytarish", Routes.SALES) to P.REPORTS,
+        Triple(Icons.Default.AccountBalanceWallet, "Kassa va moliya (xarajat, foyda)", Routes.FINANCE) to P.FINANCE,
+        Triple(Icons.Default.Inventory2, "Mahsulotlar", Routes.PRODUCTS) to P.PRODUCTS,
+        Triple(Icons.Default.Warehouse, "Ombor (qoldiq, kirim-chiqim)", Routes.INVENTORY) to P.PRODUCTS,
+        Triple(Icons.Default.Star, "Mijozlar reytingi (CRM)", Routes.CRM) to P.REPORTS,
+        Triple(Icons.Default.Badge, "Xodimlar va huquqlar", Routes.STAFF) to P.STAFF,
+        Triple(Icons.Default.DocumentScanner, "Daftardan import (rasm orqali)", Routes.SCAN) to P.NEW_DEBT,
+        Triple(Icons.AutoMirrored.Filled.ReceiptLong, "Barcha qarzlar", Routes.DEBTS) to null,
+        Triple(Icons.Default.CalendarMonth, "To'lov muddatlari (kalendar)", Routes.CALENDAR) to null,
+        Triple(Icons.Default.Assessment, "Hisobotlar (PDF, Excel)", Routes.REPORTS) to P.REPORTS,
+        Triple(Icons.Default.Mic, "Ovozli yordamchi", Routes.VOICE) to null,
+        Triple(Icons.Default.Sms, "SMS shablonlari", Routes.SMS_TEMPLATES) to P.SETTINGS,
+        Triple(Icons.AutoMirrored.Filled.ListAlt, "SMS tarixi", Routes.SMS_LOGS) to P.SMS,
+        Triple(Icons.Default.Archive, "Arxiv va o'chirilgan mijozlar", Routes.ARCHIVE) to P.DEBT_EDIT,
+        Triple(Icons.Default.Backup, "Zaxira nusxasi va tiklash", Routes.BACKUP) to P.BACKUP,
+        Triple(Icons.Default.Security, "Xavfsizlik (PIN, barmoq izi)", Routes.SECURITY) to P.SECURITY,
+        Triple(Icons.Default.History, "Audit jurnali", Routes.AUDIT) to P.AUDIT,
+        Triple(Icons.Default.Settings, "Sozlamalar (dizayn, til, ovoz)", Routes.SETTINGS) to P.SETTINGS,
+        Triple(Icons.Default.Info, "Ilova haqida", Routes.ABOUT) to null,
     )
+    val items = all.filter { (_, perm) -> perm == null || actor.can(perm) }.map { it.first }
     ScreenScaffold("Ko'proq") { padding ->
         ScreenBox {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 96.dp)) {
+                if (!actor.isOwner) item {
+                    Card(Modifier.padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(actor.name, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                                Text(actor.role.label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = { uz.qarzdaftar.pro.domain.Session.requestLock() }) { Text("Chiqish") }
+                        }
+                    }
+                }
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         items.forEachIndexed { i, (icon, label, route) ->
                             MenuRow(icon, label) { nav.navigate(route) }
                             if (i < items.lastIndex) HorizontalDivider()
                         }
+                    }
+                }
+                if (actor.isOwner && staffCount > 0) item {
+                    TextButton(onClick = { uz.qarzdaftar.pro.domain.Session.requestLock() }, modifier = Modifier.padding(top = 6.dp)) {
+                        Text("Qulflash (xodimga berish)")
                     }
                 }
             }
@@ -270,7 +298,8 @@ fun AuditScreen(onBack: () -> Unit) {
                 items(log, key = { it.id }) { a ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Text(a.details)
-                        Text("${Dates.formatDayTime(a.createdAt)} · ${entityLabel(a.entityType)} #${a.entityId} · ${a.action}",
+                        Text("${Dates.formatDayTime(a.createdAt)} · ${entityLabel(a.entityType)} #${a.entityId} · ${a.action}" +
+                            (if (a.actor.isNotBlank()) " · ${a.actor}" else ""),
                             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
@@ -285,6 +314,10 @@ private fun entityLabel(t: String) = when (t) {
     AuditLogger.DEBT -> "Qarz"
     AuditLogger.PAYMENT -> "To'lov"
     AuditLogger.SMS -> "SMS"
+    AuditLogger.CASH -> "Kassa"
+    AuditLogger.STAFF -> "Xodim"
+    "product" -> "Mahsulot"
+    "sale" -> "Savdo"
     else -> "Sozlama"
 }
 

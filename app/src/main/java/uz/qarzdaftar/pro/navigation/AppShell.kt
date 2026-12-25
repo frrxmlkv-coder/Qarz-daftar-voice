@@ -1,6 +1,10 @@
 package uz.qarzdaftar.pro.navigation
 
 import uz.qarzdaftar.pro.feature.sales.PosScreen
+import uz.qarzdaftar.pro.domain.Session
+import uz.qarzdaftar.pro.domain.model.Perm
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.filled.Lock
 import uz.qarzdaftar.pro.feature.finance.FinanceScreen
 import uz.qarzdaftar.pro.feature.finance.ProfitLossScreen
 import uz.qarzdaftar.pro.feature.sales.SaleDetailScreen
@@ -107,6 +111,8 @@ object Routes {
     const val POS = "pos"
     const val FINANCE = "finance"
     const val PNL = "pnl"
+    const val STAFF = "staff"
+    const val CRM = "crm"
     const val SALES = "sales"
     fun sale(id: Long) = "sale/$id"
     const val PRODUCTS = "products"
@@ -210,6 +216,20 @@ fun navigateTop(nav: NavHostController, route: String) {
     }
 }
 
+/** Ruxsat bo'lmasa ekran o'rniga tushuntirish ko'rsatiladi (amallarning o'zi ham tekshiriladi). */
+@Composable
+private fun Guard(nav: NavHostController, perm: Perm, content: @Composable () -> Unit) {
+    val actor by Session.current.collectAsState()
+    if (actor.can(perm)) content()
+    else uz.qarzdaftar.pro.design.ScreenScaffold("Ruxsat yo'q", onBack = { nav.popBackStack() }) { padding ->
+        uz.qarzdaftar.pro.design.EmptyState(
+            Icons.Default.Lock, "Bu bo'lim yopiq",
+            "${actor.role.label} uchun ruxsat berilmagan: ${perm.label}. Egasi yoki menejerdan so'rang.",
+            Modifier.padding(padding),
+        )
+    }
+}
+
 @Composable
 private fun AppNavHost(nav: NavHostController) {
     val back: () -> Unit = { nav.popBackStack() }
@@ -223,34 +243,36 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.CALENDAR) { CalendarScreen(nav) }
         composable(Routes.MORE) { MoreScreen(nav) }
         composable(Routes.VOICE) { VoiceAssistantScreen(nav) }
-        composable(Routes.SMS_TEMPLATES) { SmsTemplatesScreen(back) }
-        composable(Routes.SMS_LOGS) { SmsLogsScreen(back) }
-        composable(Routes.SECURITY) { SecurityScreen(back) }
-        composable(Routes.BACKUP) { BackupScreen(back) }
-        composable(Routes.SETTINGS) { SettingsScreen(back) }
+        composable(Routes.SMS_TEMPLATES) { Guard(nav, Perm.SETTINGS) { SmsTemplatesScreen(back) } }
+        composable(Routes.SMS_LOGS) { Guard(nav, Perm.SMS) { SmsLogsScreen(back) } }
+        composable(Routes.SECURITY) { Guard(nav, Perm.SECURITY) { SecurityScreen(back) } }
+        composable(Routes.BACKUP) { Guard(nav, Perm.BACKUP) { BackupScreen(back) } }
+        composable(Routes.SETTINGS) { Guard(nav, Perm.SETTINGS) { SettingsScreen(back) } }
         composable(Routes.ABOUT) { AboutScreen(back) }
-        composable(Routes.AUDIT) { AuditScreen(back) }
-        composable(Routes.ARCHIVE) { ArchiveScreen(nav) }
-        composable(Routes.SCAN) { uz.qarzdaftar.pro.feature.scan.ScanImportScreen(nav) }
+        composable(Routes.AUDIT) { Guard(nav, Perm.AUDIT) { AuditScreen(back) } }
+        composable(Routes.ARCHIVE) { Guard(nav, Perm.DEBT_EDIT) { ArchiveScreen(nav) } }
+        composable(Routes.SCAN) { Guard(nav, Perm.NEW_DEBT) { uz.qarzdaftar.pro.feature.scan.ScanImportScreen(nav) } }
         composable(Routes.SCANS) { uz.qarzdaftar.pro.feature.scan.ScansScreen(back) }
-        composable(Routes.REPORTS) { uz.qarzdaftar.pro.feature.reports.ReportsScreen(back) }
+        composable(Routes.REPORTS) { Guard(nav, Perm.REPORTS) { uz.qarzdaftar.pro.feature.reports.ReportsScreen(back) } }
         composable(Routes.CALCULATOR) { uz.qarzdaftar.pro.feature.tools.CalculatorScreen(nav) }
         composable(Routes.RATES) { uz.qarzdaftar.pro.feature.tools.RatesScreen() }
-        composable(Routes.POS) { PosScreen(nav) }
-        composable(Routes.FINANCE) { FinanceScreen(nav) }
-        composable(Routes.PNL) { ProfitLossScreen(nav) }
-        composable(Routes.SALES) { SalesHistoryScreen(nav) }
-        composable("sale/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { SaleDetailScreen(nav) }
-        composable(Routes.PRODUCTS) { ProductsScreen(nav) }
-        composable(Routes.INVENTORY) { InventoryScreen(nav) }
-        composable("product/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { ProductDetailScreen(nav) }
+        composable(Routes.POS) { Guard(nav, Perm.SELL) { PosScreen(nav) } }
+        composable(Routes.FINANCE) { Guard(nav, Perm.FINANCE) { FinanceScreen(nav) } }
+        composable(Routes.STAFF) { Guard(nav, Perm.STAFF) { uz.qarzdaftar.pro.feature.staff.StaffScreen(nav) } }
+        composable(Routes.CRM) { Guard(nav, Perm.REPORTS) { uz.qarzdaftar.pro.feature.crm.CrmScreen(nav) } }
+        composable(Routes.PNL) { Guard(nav, Perm.REPORTS) { ProfitLossScreen(nav) } }
+        composable(Routes.SALES) { Guard(nav, Perm.REPORTS) { SalesHistoryScreen(nav) } }
+        composable("sale/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { Guard(nav, Perm.REPORTS) { SaleDetailScreen(nav) } }
+        composable(Routes.PRODUCTS) { Guard(nav, Perm.PRODUCTS) { ProductsScreen(nav) } }
+        composable(Routes.INVENTORY) { Guard(nav, Perm.PRODUCTS) { InventoryScreen(nav) } }
+        composable("product/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { Guard(nav, Perm.PRODUCTS) { ProductDetailScreen(nav) } }
         composable(
             "product_edit/{id}?barcode={barcode}",
             arguments = listOf(
                 navArgument("id") { type = NavType.LongType },
                 navArgument("barcode") { type = NavType.StringType; defaultValue = "" },
             ),
-        ) { ProductEditScreen(nav) }
+        ) { Guard(nav, Perm.PRODUCTS) { ProductEditScreen(nav) } }
         composable("customer/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerDetailScreen(nav) }
         composable("customer_edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { CustomerEditScreen(nav) }
         composable(

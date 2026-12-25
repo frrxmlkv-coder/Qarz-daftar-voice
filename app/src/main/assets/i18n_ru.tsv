@@ -974,3 +974,81 @@ Bu yozuv savdo yoki to'lovdan avtomatik yozilgan — o'sha joyda bekor qiling	Э
 Qarz #{} to'lovi	Оплата долга #{}
 Sanoq: {}, hisobda {}	Пересчёт: {}, по учёту {}
 Qaytarish, chek №{}: {}	Возврат, чек №{}: {}
+savdo qilish	продажа
+tovar qaytarish	возврат товара
+to'lov qabul qilish	приём оплаты
+qarz yozish	запись долга
+qarz va to'lovni bekor qilish, mijozni o'chirish	отмена долгов и оплат, удаление клиентов
+mahsulot va ombor	товары и склад
+kassa va xarajatlar	касса и расходы
+hisobot va foyda	отчёты и прибыль
+SMS yuborish	отправка SMS
+sozlamalar	настройки
+o'zgarishlar tarixi	история изменений
+zaxira nusxa	резервная копия
+xavfsizlik va PIN	безопасность и PIN
+xodimlarni boshqarish	управление сотрудниками
+Egasi	Владелец
+Menejer	Менеджер
+Sotuvchi	Продавец
+Hamma narsa	Всё
+Hamma narsa, xodimlar, xavfsizlik va zaxira nusxadan tashqari	Всё, кроме сотрудников, безопасности и резервной копии
+Savdo, to'lov qabul qilish va nasiya yozish. Bekor qilish, qaytarish, kassa, hisobot va sozlamalar yopiq	Продажи, приём оплаты и запись в долг. Отмена, возврат, касса, отчёты и настройки закрыты
+Ruxsat yo'q: {}. Egasi yoki menejer bajarishi kerak	Нет доступа: {}. Это должен сделать владелец или менеджер
+PIN 4 ta raqamdan iborat bo'lishi kerak	PIN должен состоять из 4 цифр
+Bu PIN boshqa xodimda bor — boshqasini tanlang	Этот PIN уже у другого сотрудника — выберите другой
+Ismni yozing	Введите имя
+Egasi faqat bitta bo'ladi	Владелец может быть только один
+Bu ismli xodim bor	Сотрудник с таким именем уже есть
+Xodim topilmadi	Сотрудник не найден
+Qayta faollashtirish uchun yangi PIN kiriting	Для повторной активации введите новый PIN
+Bu PIN xodimda bor — boshqasini tanlang	Этот PIN есть у сотрудника — выберите другой
+Xodimlar bor — avval ularni faolsizlantiring. Aks holda istalgan kishi egasi bo'lib kira oladi	Есть сотрудники — сначала деактивируйте их. Иначе любой сможет войти как владелец
+Xodimlar bor — faqat PIN bilan kiriladi	Есть сотрудники — вход только по PIN
+{} · O'z PIN-kodingizni kiriting	{} · Введите свой PIN-код
+Xodimlar va huquqlar	Сотрудники и права
+Mijozlar reytingi (CRM)	Рейтинг клиентов (CRM)
+Mijozlar reytingi	Рейтинг клиентов
+Chiqish	Выйти
+Qulflash (xodimga berish)	Заблокировать (передать сотруднику)
+Avval o'zingizga PIN-kod o'rnating	Сначала установите себе PIN-код
+Xodimlar o'z PIN-kodi bilan kiradi. Egasining PIN-kodi bo'lmasa, istalgan kishi egasi bo'lib kira oladi.	Сотрудники входят со своим PIN-кодом. Без PIN-кода владельца любой сможет войти как владелец.
+Xavfsizlik bo'limiga o'tish	Перейти в раздел безопасности
+Xodim qo'shish	Добавить сотрудника
+Xodim yo'q	Сотрудников нет
+Sotuvchi qo'shsangiz, u o'z PIN-kodi bilan kiradi va faqat ruxsat berilgan ishlarni qiladi. Kim nima qilgani tarixda yoziladi.	Добавленный продавец входит со своим PIN-кодом и делает только разрешённое. Кто что сделал — записывается в историю.
+Faol emas	Неактивен
+Bugun: {} ({} chek) · 30 kun: {}	Сегодня: {} ({} чеков) · 30 дней: {}
+Rollar	Роли
+Yangi xodim	Новый сотрудник
+Xodim	Сотрудник
+PIN (4 raqam)	PIN (4 цифры)
+Yangi PIN (ixtiyoriy)	Новый PIN (необязательно)
+PIN-ni takrorlang	Повторите PIN
+Bu sizning (egasining) PIN-kodingiz — xodimga boshqasini bering	Это ваш PIN-код (владельца) — дайте сотруднику другой
+Xodim qo'shildi	Сотрудник добавлен
+Ruxsat yo'q	Нет доступа
+Bu bo'lim yopiq	Раздел закрыт
+{} uchun ruxsat berilmagan: {}. Egasi yoki menejerdan so'rang.	Для роли «{}» нет доступа: {}. Обратитесь к владельцу или менеджеру.
+Ko'p xarid (30 kun)	Больше покупок (30 дней)
+Uzoq kelmagan	Давно не приходили
+Xaridorlar (30 kun)	Покупатели (30 дней)
+{} tasi qayta kelgan	{} пришли повторно
+O'rtacha chek	Средний чек
+{}% cheklar mijozsiz	{}% чеков без клиента
+Oldin xarid qilgan, lekin 30 kundan beri kelmagan mijozlar. Ularga qo'ng'iroq yoki SMS qilish mumkin.	Клиенты, которые покупали раньше, но не приходили 30 дней. Им можно позвонить или отправить SMS.
+Ro'yxat bo'sh	Список пуст
+Savdoda mijozni tanlasangiz, uning xaridlari shu yerda hisoblanadi.	Если выбирать клиента при продаже, его покупки будут считаться здесь.
+Oxirgi xarid: {}	Последняя покупка: {}
+Xarid yo'q	Покупок нет
+{} · {} chek	{} · {} чеков
+qarz {}	долг {}
+Xaridlar	Покупки
+Bu mijoz nomiga savdo yo'q. Savdo oynasida mijozni tanlang.	На этого клиента продаж нет. Выбирайте клиента в окне продажи.
+Jami xarid	Всего покупок
+30 kunda	За 30 дней
+Cheklar	Чеки
+Oxirgi xarid	Последняя покупка
+Sotuvchilar bo'yicha	По продавцам
+Sotuvchi: {}	Продавец: {}
+Kassa	Касса

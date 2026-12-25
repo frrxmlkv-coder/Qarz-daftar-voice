@@ -88,6 +88,8 @@ data class SaleEntity(
     val requestId: String,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
+    /** Sotgan xodim (egasi bo'lsa bo'sh). */
+    @androidx.room.ColumnInfo(defaultValue = "") val staffName: String = "",
 )
 
 @Entity(

@@ -51,6 +51,7 @@ object ReceiptPdf {
         if (s.sale.paidCard > 0) line("Karta", Money.format(s.sale.paidCard, false))
         if (s.sale.debtAmount > 0) line("Nasiya", Money.format(s.sale.debtAmount, false))
         s.customerName?.let { line("Mijoz: $it") }
+        if (s.sale.staffName.isNotBlank()) line("Sotuvchi: ${s.sale.staffName}")
         if (s.returns.isNotEmpty()) {
             sep()
             s.returns.forEach { r -> line("Qaytarildi ${SaleMath.formatQty(r.qtyMilli)}", "−" + Money.format(r.amount, false)) }

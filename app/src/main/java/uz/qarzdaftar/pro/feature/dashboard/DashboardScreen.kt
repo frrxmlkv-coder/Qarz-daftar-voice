@@ -129,17 +129,17 @@ fun DashboardScreen(nav: NavHostController) {
                         StatCard("Bugun qaytarildi", Money.short(s.todayCollected), Icons.Default.Payments, fin.info, m,
                             "berildi: ${Money.short(s.todayGiven)} · to'landi: ${Money.short(s.todayPaidOut)}")
                     }
-                    if (DashCard.SALES.name !in s.hidden && (s.productCount > 0 || s.todayChecks > 0)) add { m ->
+                    if (DashCard.SALES.name !in s.hidden && uz.qarzdaftar.pro.domain.Session.can(uz.qarzdaftar.pro.domain.model.Perm.REPORTS) && (s.productCount > 0 || s.todayChecks > 0)) add { m ->
                         StatCard("Bugungi savdo", Money.short(s.todaySales), Icons.Default.PointOfSale, fin.info, m,
                             "${s.todayChecks} chek · foyda ${Money.short(s.todayProfit)}", onClick = { nav.navigate(Routes.SALES) })
                     }
-                    if (DashCard.CASH.name !in s.hidden && s.hasCash) add { m ->
+                    if (DashCard.CASH.name !in s.hidden && uz.qarzdaftar.pro.domain.Session.can(uz.qarzdaftar.pro.domain.model.Perm.FINANCE) && s.hasCash) add { m ->
                         StatCard("Kassada", Money.short(s.cashBalance + s.cardBalance), Icons.Default.AccountBalanceWallet,
                             if (s.cashBalance + s.cardBalance < 0) fin.negative else fin.positive, m,
                             "naqd ${Money.short(s.cashBalance)} · karta ${Money.short(s.cardBalance)}", onClick = { nav.navigate(Routes.FINANCE) })
                     }
                     // Ombor kartasi faqat mahsulot qo'shilgandan keyin ko'rinadi (faqat qarz daftari ishlatuvchilarga xalaqit bermaydi)
-                    if (DashCard.STOCK.name !in s.hidden && s.productCount > 0) add { m ->
+                    if (DashCard.STOCK.name !in s.hidden && uz.qarzdaftar.pro.domain.Session.can(uz.qarzdaftar.pro.domain.model.Perm.PRODUCTS) && s.productCount > 0) add { m ->
                         StatCard("Ombor qiymati", Money.short(s.stockValue), Icons.Default.Warehouse, fin.warning, m,
                             if (s.lowStock > 0) "${s.lowStock} ta kam/tugagan" else "tannarxda", onClick = { nav.navigate(Routes.INVENTORY) })
                     }

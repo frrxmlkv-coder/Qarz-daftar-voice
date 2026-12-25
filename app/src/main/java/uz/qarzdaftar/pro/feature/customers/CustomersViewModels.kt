@@ -102,8 +102,14 @@ class CustomerDetailViewModel @Inject constructor(
     private val delete: DeleteCustomerUseCase,
     private val pay: PayCustomerDebtsUseCase,
     audit: AuditLogger,
+    commerce: uz.qarzdaftar.pro.data.CommerceRepository,
 ) : ViewModel() {
     val id: Long = checkNotNull(handle.get<Long>("id"))
+
+    /** Mijozning POS xaridlari (yangisidan). */
+    val purchases: StateFlow<List<uz.qarzdaftar.pro.data.SaleSummary>> = commerce.saleSummaries
+        .map { list -> list.filter { it.sale.customerId == id } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val state: StateFlow<CustomerDetailState> = combine(debtRepo.ledger, customers.groups()) { l, groups ->
         val s = l.customers.firstOrNull { it.customer.id == id }

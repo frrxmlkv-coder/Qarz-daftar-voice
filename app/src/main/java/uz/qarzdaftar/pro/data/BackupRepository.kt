@@ -55,6 +55,7 @@ class BackupRepository @Inject constructor(
 
     suspend fun export(uri: Uri, password: String): Result<BackupInfo> = withContext(Dispatchers.IO) {
         runCatching {
+            uz.qarzdaftar.pro.domain.Session.require(uz.qarzdaftar.pro.domain.model.Perm.BACKUP)
             if (password.length < 4) throw ValidationException("Parol kamida 4 belgidan iborat bo'lsin")
             val root = JSONObject()
             root.put("version", 2)
@@ -91,7 +92,7 @@ class BackupRepository @Inject constructor(
             }))
             root.put("audit", JSONArray(db.audit().all().map { a ->
                 JSONObject().put("id", a.id).put("entityType", a.entityType).put("entityId", a.entityId)
-                    .put("action", a.action).put("details", a.details).put("createdAt", a.createdAt)
+                    .put("action", a.action).put("details", a.details).put("createdAt", a.createdAt).put("actor", a.actor)
             }))
             root.put("voice", JSONArray(db.voice().all().map { v ->
                 JSONObject().put("id", v.id).put("text", v.text).put("intent", v.intent).put("result", v.result).put("createdAt", v.createdAt)
@@ -124,7 +125,7 @@ class BackupRepository @Inject constructor(
                     .put("subtotal", x.subtotal).put("discount", x.discount).put("total", x.total).put("paidCash", x.paidCash)
                     .put("paidCard", x.paidCard).put("debtAmount", x.debtAmount).put("debtId", x.debtId ?: JSONObject.NULL)
                     .put("costTotal", x.costTotal).put("costKnown", x.costKnown).put("note", x.note).put("source", x.source)
-                    .put("requestId", x.requestId).put("createdAt", x.createdAt).put("updatedAt", x.updatedAt)
+                    .put("requestId", x.requestId).put("createdAt", x.createdAt).put("updatedAt", x.updatedAt).put("staffName", x.staffName)
             }))
             root.put("saleItems", JSONArray(db.sales().allItems().map { i ->
                 JSONObject().put("id", i.id).put("saleId", i.saleId).put("productId", i.productId ?: JSONObject.NULL).put("name", i.name)
@@ -135,6 +136,10 @@ class BackupRepository @Inject constructor(
                 JSONObject().put("id", r.id).put("saleId", r.saleId).put("saleItemId", r.saleItemId).put("productId", r.productId ?: JSONObject.NULL)
                     .put("qtyMilli", r.qtyMilli).put("amount", r.amount).put("costAmount", r.costAmount).put("refundMode", r.refundMode.name)
                     .put("note", r.note).put("requestId", r.requestId).put("createdAt", r.createdAt)
+            }))
+            root.put("staff", JSONArray(db.staff().all().map { st ->
+                JSONObject().put("id", st.id).put("name", st.name).put("role", st.role.name).put("pinSalt", st.pinSalt)
+                    .put("pinHash", st.pinHash).put("active", st.active).put("createdAt", st.createdAt).put("updatedAt", st.updatedAt)
             }))
             root.put("cashEntries", JSONArray(db.finance().all().map { c ->
                 JSONObject().put("id", c.id).put("account", c.account.name).put("direction", c.direction.name).put("category", c.category.name)
@@ -153,6 +158,7 @@ class BackupRepository @Inject constructor(
 
     suspend fun restore(uri: Uri, password: String): Result<BackupInfo> = withContext(Dispatchers.IO) {
         runCatching {
+            uz.qarzdaftar.pro.domain.Session.require(uz.qarzdaftar.pro.domain.model.Perm.BACKUP)
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                 ?: throw ValidationException("Faylni o'qib bo'lmadi")
             if (bytes.size < magic.size + 28 || !bytes.copyOfRange(0, magic.size).contentEquals(magic))
@@ -190,7 +196,7 @@ class BackupRepository @Inject constructor(
                     id = it.getLong("id"), debtId = it.getLong("debtId"), amount = it.getLong("amount"), date = it.getLong("date"),
                     note = it.optString("note"), reversed = it.optBoolean("reversed"), reverseReason = it.optString("reverseReason"),
                     source = it.optString("source", "manual"), requestId = it.getString("requestId"),
-                    createdAt = it.getLong("createdAt"), updatedAt = it.getLong("updatedAt"),
+                    createdAt = it.getLong("createdAt"), updatedAt = it.getLong("updatedAt"), staffName = it.optString("staffName"),
                 )
             }
             val templates = arr("templates").map {
@@ -201,7 +207,7 @@ class BackupRepository @Inject constructor(
                     it.optString("phone"), it.optString("body"), it.getLong("createdAt"))
             }
             val auditRows = arr("audit").map {
-                AuditLogEntity(it.getLong("id"), it.getString("entityType"), it.getLong("entityId"), it.getString("action"), it.optString("details"), it.getLong("createdAt"))
+                AuditLogEntity(it.getLong("id"), it.getString("entityType"), it.getLong("entityId"), it.getString("action"), it.optString("details"), it.getLong("createdAt"), it.optString("actor"))
             }
             val voice = arr("voice").map {
                 VoiceCommandEntity(it.getLong("id"), it.getString("text"), it.optString("intent"), it.optString("result"), it.getLong("createdAt"))
@@ -265,9 +271,14 @@ class BackupRepository @Inject constructor(
                 )
             }
 
+            val staff = arr("staff").map {
+                uz.qarzdaftar.pro.database.StaffEntity(it.getLong("id"), it.getString("name"), uz.qarzdaftar.pro.domain.model.Role.valueOf(it.getString("role")),
+                    it.getString("pinSalt"), it.getString("pinHash"), it.optBoolean("active", true), it.getLong("createdAt"), it.optLong("updatedAt", it.getLong("createdAt")))
+            }
+
             val r = db.restore()
             db.withTransaction {
-                db.finance().clear()
+                db.finance().clear(); db.staff().clear()
                 db.extras().clearInstallments(); db.extras().clearAttachments()
                 r.clearReturns(); r.clearSaleItems(); r.clearMovements(); r.clearSales(); r.clearProducts(); r.clearCategories()
                 r.clearSmsLogs(); r.clearPayments(); r.clearDebts(); r.clearCustomers(); r.clearGroups()
@@ -277,7 +288,7 @@ class BackupRepository @Inject constructor(
                 r.categories(categories); r.products(products); r.movements(movements)
                 r.sales(sales); r.saleItems(saleItems); r.returns(returns)
                 db.extras().insertInstallments(installments); db.extras().insertAttachments(attachments)
-                db.finance().insertAll(cashEntries)
+                db.finance().insertAll(cashEntries); db.staff().insertAll(staff)
             }
             audit.log(AuditLogger.SETTINGS, 0, "restore", "Zaxiradan tiklandi: ${customers.size} mijoz, ${debts.size} qarz")
             BackupInfo(customers.size, debts.size, payments.size)

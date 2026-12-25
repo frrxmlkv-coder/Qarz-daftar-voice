@@ -103,6 +103,17 @@ fun SalesHistoryScreen(nav: NavHostController) {
                         }
                     }
                 }
+                val bySeller = sales.groupBy { it.sale.staffName }
+                if (bySeller.keys.any { it.isNotBlank() }) item {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            Text("Sotuvchilar bo'yicha", fontWeight = FontWeight.SemiBold)
+                            bySeller.entries.sortedByDescending { e -> e.value.sumOf { it.netTotal } }.forEach { (name, list) ->
+                                InfoRow("${name.ifBlank { "Egasi" }} (${list.size})", Money.format(list.sumOf { it.netTotal }))
+                            }
+                        }
+                    }
+                }
                 if (sales.isEmpty()) item { EmptyState(Icons.AutoMirrored.Filled.ReceiptLong, "Savdo yo'q", "Bu davrda savdo qilinmagan.") }
                 items(sales, key = { it.sale.id }) { s ->
                     Card(
@@ -114,6 +125,7 @@ fun SalesHistoryScreen(nav: NavHostController) {
                                 Text("Chek №${s.sale.receiptNo}" + (s.customerName?.let { " · $it" } ?: ""), fontWeight = FontWeight.SemiBold)
                                 Text(
                                     "${Dates.formatDayTime(s.sale.createdAt)} · ${s.itemsCount} ta mahsulot" +
+                                        (if (s.sale.staffName.isNotBlank()) " · ${s.sale.staffName}" else "") +
                                         (if (s.sale.debtAmount > 0) " · nasiya ${Money.format(s.sale.debtAmount, false)}" else ""),
                                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

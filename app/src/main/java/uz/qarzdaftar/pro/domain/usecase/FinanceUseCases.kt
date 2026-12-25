@@ -1,6 +1,8 @@
 package uz.qarzdaftar.pro.domain.usecase
 
 import androidx.room.withTransaction
+import uz.qarzdaftar.pro.domain.Session
+import uz.qarzdaftar.pro.domain.model.Perm
 import uz.qarzdaftar.pro.core.Dates
 import uz.qarzdaftar.pro.core.Money
 import uz.qarzdaftar.pro.data.AuditLogger
@@ -51,6 +53,7 @@ class AddCashEntryUseCase @Inject constructor(private val db: AppDatabase, priva
     suspend operator fun invoke(
         account: CashAccount, direction: CashDirection, category: CashCategory, amount: Long, date: Long, note: String, requestId: String,
     ): Result<Long> = runCatching {
+        Session.require(Perm.FINANCE)
         if (amount <= 0) throw ValidationException("Summa noldan katta bo'lishi kerak")
         if (date > Dates.endOfDay(Dates.today())) throw ValidationException("Sana kelajakda bo'lishi mumkin emas")
         val allowed = if (direction == CashDirection.IN) category.manualIn else category.manualOut
@@ -69,6 +72,7 @@ class AddCashEntryUseCase @Inject constructor(private val db: AppDatabase, priva
 /** Bir hisobdan boshqasiga o'tkazma (masalan naqdni kartaga topshirish). Foyda-zararga ta'sir qilmaydi. */
 class TransferCashUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(from: CashAccount, to: CashAccount, amount: Long, date: Long, note: String, requestId: String): Result<Unit> = runCatching {
+        Session.require(Perm.FINANCE)
         if (from == to) throw ValidationException("Hisoblar har xil bo'lishi kerak")
         if (amount <= 0) throw ValidationException("Summa noldan katta bo'lishi kerak")
         if (date > Dates.endOfDay(Dates.today())) throw ValidationException("Sana kelajakda bo'lishi mumkin emas")
@@ -89,6 +93,7 @@ class TransferCashUseCase @Inject constructor(private val db: AppDatabase, priva
  */
 class CashCountUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(account: CashAccount, counted: Long, note: String, requestId: String): Result<Long> = runCatching {
+        Session.require(Perm.FINANCE)
         if (counted < 0) throw ValidationException("Summa manfiy bo'lishi mumkin emas")
         db.withTransaction {
             db.finance().byRequest(requestId)?.let { return@withTransaction it.signed }
@@ -111,6 +116,7 @@ class CashCountUseCase @Inject constructor(private val db: AppDatabase, private 
 /** Qo'lda kiritilgan yozuvni bekor qilish. Savdo va to'lov yozuvlari o'z manbasidan bekor qilinadi. */
 class CancelCashEntryUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(id: Long, reason: String): Result<Unit> = runCatching {
+        Session.require(Perm.FINANCE)
         if (reason.isBlank()) throw ValidationException("Sababini yozing")
         db.withTransaction {
             val e = db.finance().entry(id) ?: throw ValidationException("Yozuv topilmadi")

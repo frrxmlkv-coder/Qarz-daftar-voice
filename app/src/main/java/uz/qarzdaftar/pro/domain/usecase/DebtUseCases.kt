@@ -1,6 +1,8 @@
 package uz.qarzdaftar.pro.domain.usecase
 
 import androidx.room.withTransaction
+import uz.qarzdaftar.pro.domain.Session
+import uz.qarzdaftar.pro.domain.model.Perm
 import uz.qarzdaftar.pro.domain.model.CashAccount
 import uz.qarzdaftar.pro.domain.model.CashCategory
 import uz.qarzdaftar.pro.domain.model.CashDirection
@@ -35,6 +37,7 @@ data class NewDebt(
 
 class CreateDebtUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(n: NewDebt): Result<Long> = runCatching {
+        Session.require(Perm.NEW_DEBT)
         if (n.principal <= 0) throw ValidationException("Summa noldan katta bo'lishi kerak")
         if (n.principal > 1_000_000_000_000L) throw ValidationException("Summa juda katta")
         if (n.date > Dates.endOfDay(Dates.today())) throw ValidationException("Qarz sanasi kelajakda bo'lishi mumkin emas")
@@ -85,6 +88,7 @@ class AddPaymentUseCase @Inject constructor(private val db: AppDatabase, private
         debtId: Long, amount: Long, date: Long, note: String, requestId: String, source: String = "manual",
         account: CashAccount = CashAccount.CASH,
     ): Result<PaymentResult> = runCatching {
+        Session.require(if (source == "return") Perm.RETURN else Perm.PAYMENT)
         if (amount <= 0) throw ValidationException("To'lov summasi noldan katta bo'lishi kerak")
         if (date > Dates.endOfDay(Dates.today())) throw ValidationException("To'lov sanasi kelajakda bo'lishi mumkin emas")
         db.withTransaction {
@@ -125,6 +129,7 @@ class AddPaymentUseCase @Inject constructor(private val db: AppDatabase, private
 
 class ReversePaymentUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(paymentId: Long, reason: String): Result<Unit> = runCatching {
+        Session.require(Perm.DEBT_EDIT)
         if (reason.isBlank()) throw ValidationException("Sababini yozing")
         db.withTransaction {
             val p = db.debts().getPayment(paymentId) ?: throw ValidationException("To'lov topilmadi")
@@ -138,6 +143,7 @@ class ReversePaymentUseCase @Inject constructor(private val db: AppDatabase, pri
 
 class CancelDebtUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(debtId: Long, reason: String): Result<Unit> = runCatching {
+        Session.require(Perm.DEBT_EDIT)
         if (reason.isBlank()) throw ValidationException("Sababini yozing")
         db.withTransaction {
             val d = db.debts().getDebt(debtId) ?: throw ValidationException("Qarz topilmadi")
@@ -150,6 +156,7 @@ class CancelDebtUseCase @Inject constructor(private val db: AppDatabase, private
 
 class UpdateDebtTermsUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(debtId: Long, dueDate: Long?, note: String): Result<Unit> = runCatching {
+        Session.require(Perm.DEBT_EDIT)
         db.withTransaction {
             val d = db.debts().getDebt(debtId) ?: throw ValidationException("Qarz topilmadi")
             if (dueDate != null && Dates.toLocalDate(dueDate).isBefore(Dates.toLocalDate(d.date)))
