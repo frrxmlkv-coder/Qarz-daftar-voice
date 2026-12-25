@@ -11,12 +11,12 @@ import java.io.File
  */
 class MigrationSchemaTest {
     @Test fun migrationMatchesExportedSchema() {
-        val f = File("schemas/uz.qarzdaftar.pro.database.AppDatabase/3.json")
+        val f = File("schemas/uz.qarzdaftar.pro.database.AppDatabase/4.json")
         assertTrue("Sxema fayli topilmadi: ${f.absolutePath}", f.exists())
         val json = f.readText()
         val tableRe = Regex("CREATE TABLE IF NOT EXISTS `([a-z_]+)`")
         val indexRe = Regex("ON `([a-z_]+)`")
-        (AppDatabase.MIGRATION_1_2_SQL + AppDatabase.MIGRATION_2_3_SQL).forEach { sql ->
+        (AppDatabase.MIGRATION_1_2_SQL + AppDatabase.MIGRATION_2_3_SQL + AppDatabase.MIGRATION_3_4_SQL).forEach { sql ->
             val expected = if (sql.startsWith("CREATE TABLE")) {
                 val t = tableRe.find(sql)!!.groupValues[1]
                 sql.replaceFirst("`$t`", "`\${TABLE_NAME}`")

@@ -136,6 +136,12 @@ class BackupRepository @Inject constructor(
                     .put("qtyMilli", r.qtyMilli).put("amount", r.amount).put("costAmount", r.costAmount).put("refundMode", r.refundMode.name)
                     .put("note", r.note).put("requestId", r.requestId).put("createdAt", r.createdAt)
             }))
+            root.put("cashEntries", JSONArray(db.finance().all().map { c ->
+                JSONObject().put("id", c.id).put("account", c.account.name).put("direction", c.direction.name).put("category", c.category.name)
+                    .put("amount", c.amount).put("refType", c.refType).put("refId", c.refId ?: JSONObject.NULL).put("note", c.note)
+                    .put("cancelled", c.cancelled).put("cancelReason", c.cancelReason).put("requestId", c.requestId)
+                    .put("date", c.date).put("createdAt", c.createdAt).put("updatedAt", c.updatedAt)
+            }))
 
             val encrypted = encrypt(root.toString().toByteArray(Charsets.UTF_8), password)
             context.contentResolver.openOutputStream(uri, "w")?.use { it.write(encrypted) }
@@ -246,8 +252,22 @@ class BackupRepository @Inject constructor(
                     it.optString("mime", "image/jpeg"), it.optString("note"), it.getLong("createdAt"))
             }.filter { java.io.File(filesDir, it.fileName).exists() }
 
+            val cashEntries = arr("cashEntries").map {
+                uz.qarzdaftar.pro.database.CashEntryEntity(
+                    id = it.getLong("id"),
+                    account = uz.qarzdaftar.pro.domain.model.CashAccount.valueOf(it.getString("account")),
+                    direction = uz.qarzdaftar.pro.domain.model.CashDirection.valueOf(it.getString("direction")),
+                    category = uz.qarzdaftar.pro.domain.model.CashCategory.valueOf(it.getString("category")),
+                    amount = it.getLong("amount"), refType = it.getString("refType"), refId = it.optLongOrNull("refId"),
+                    note = it.optString("note"), cancelled = it.optBoolean("cancelled"), cancelReason = it.optString("cancelReason"),
+                    requestId = it.getString("requestId"), date = it.getLong("date"), createdAt = it.getLong("createdAt"),
+                    updatedAt = it.optLong("updatedAt", it.getLong("createdAt")),
+                )
+            }
+
             val r = db.restore()
             db.withTransaction {
+                db.finance().clear()
                 db.extras().clearInstallments(); db.extras().clearAttachments()
                 r.clearReturns(); r.clearSaleItems(); r.clearMovements(); r.clearSales(); r.clearProducts(); r.clearCategories()
                 r.clearSmsLogs(); r.clearPayments(); r.clearDebts(); r.clearCustomers(); r.clearGroups()
@@ -257,6 +277,7 @@ class BackupRepository @Inject constructor(
                 r.categories(categories); r.products(products); r.movements(movements)
                 r.sales(sales); r.saleItems(saleItems); r.returns(returns)
                 db.extras().insertInstallments(installments); db.extras().insertAttachments(attachments)
+                db.finance().insertAll(cashEntries)
             }
             audit.log(AuditLogger.SETTINGS, 0, "restore", "Zaxiradan tiklandi: ${customers.size} mijoz, ${debts.size} qarz")
             BackupInfo(customers.size, debts.size, payments.size)

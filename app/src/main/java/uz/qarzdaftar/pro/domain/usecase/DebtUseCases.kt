@@ -1,6 +1,9 @@
 package uz.qarzdaftar.pro.domain.usecase
 
 import androidx.room.withTransaction
+import uz.qarzdaftar.pro.domain.model.CashAccount
+import uz.qarzdaftar.pro.domain.model.CashCategory
+import uz.qarzdaftar.pro.domain.model.CashDirection
 import uz.qarzdaftar.pro.core.Dates
 import uz.qarzdaftar.pro.core.Money
 import uz.qarzdaftar.pro.data.AuditLogger
@@ -80,6 +83,7 @@ data class PaymentResult(val paymentId: Long, val remainingAfter: Long, val clos
 class AddPaymentUseCase @Inject constructor(private val db: AppDatabase, private val audit: AuditLogger) {
     suspend operator fun invoke(
         debtId: Long, amount: Long, date: Long, note: String, requestId: String, source: String = "manual",
+        account: CashAccount = CashAccount.CASH,
     ): Result<PaymentResult> = runCatching {
         if (amount <= 0) throw ValidationException("To'lov summasi noldan katta bo'lishi kerak")
         if (date > Dates.endOfDay(Dates.today())) throw ValidationException("To'lov sanasi kelajakda bo'lishi mumkin emas")
@@ -100,6 +104,14 @@ class AddPaymentUseCase @Inject constructor(private val db: AppDatabase, private
             val id = db.debts().insertPayment(
                 DebtPaymentEntity(debtId = debtId, amount = amount, date = date, note = note.trim(), source = source, requestId = requestId)
             )
+            // Pul kassaga tushadi (qarz berganlarga) yoki kassadan chiqadi (o'zim qaytarganda).
+            // Tovar qaytarish hisobiga yopilgan qism pul emas – kassaga yozilmaydi.
+            if (source != "return") {
+                CashLedger(db).post(
+                    account, if (debt.direction == DebtDirection.GIVEN) CashDirection.IN else CashDirection.OUT, CashCategory.DEBT_PAYMENT,
+                    amount, CashLedger.REF_PAYMENT, id, note.ifBlank { "Qarz #$debtId to'lovi" }, "$requestId-cash", date,
+                )
+            }
             val after = DebtCalculator.compute(debt, "", db.debts().activePayments(debtId))
             audit.log(
                 AuditLogger.PAYMENT, id, "create",
@@ -118,6 +130,7 @@ class ReversePaymentUseCase @Inject constructor(private val db: AppDatabase, pri
             val p = db.debts().getPayment(paymentId) ?: throw ValidationException("To'lov topilmadi")
             if (p.reversed) return@withTransaction
             db.debts().updatePayment(p.copy(reversed = true, reverseReason = reason.trim(), updatedAt = Dates.now()))
+            CashLedger(db).cancelByRef(CashLedger.REF_PAYMENT, p.id, reason)
             audit.log(AuditLogger.PAYMENT, p.id, "reverse", "${Money.format(p.amount)} to'lov bekor qilindi. Sabab: $reason")
         }
     }
@@ -162,6 +175,7 @@ class PayCustomerDebtsUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         customerId: Long, direction: DebtDirection, amount: Long, date: Long, note: String, requestId: String, source: String = "manual",
+        account: CashAccount = CashAccount.CASH,
     ): Result<CustomerPaymentResult> = runCatching {
         if (amount <= 0) throw ValidationException("To'lov summasi noldan katta bo'lishi kerak")
         db.withTransaction {
@@ -182,7 +196,7 @@ class PayCustomerDebtsUseCase @Inject constructor(
             open.forEachIndexed { i, (debt, st) ->
                 if (left <= 0) return@forEachIndexed
                 val part = minOf(left, st.remaining)
-                addPayment(debt.id, part, date, note, "$requestId-$i", source).getOrThrow()
+                addPayment(debt.id, part, date, note, "$requestId-$i", source, account).getOrThrow()
                 allocated += debt.id to part
                 left -= part
             }

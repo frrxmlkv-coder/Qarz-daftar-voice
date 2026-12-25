@@ -20,5 +20,6 @@ class AuditLogger @Inject constructor(private val dao: AuditDao) {
         const val PAYMENT = "payment"
         const val SMS = "sms"
         const val SETTINGS = "settings"
+        const val CASH = "cash"
     }
 }

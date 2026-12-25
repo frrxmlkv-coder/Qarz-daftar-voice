@@ -30,6 +30,7 @@ enum class DashCard(val label: String) {
     TOP("Eng katta qarzdorlar"),
     SALES("Bugungi savdo va foyda"),
     STOCK("Ombor qiymati"),
+    CASH("Kassadagi pul"),
 }
 
 data class DashboardState(
@@ -42,6 +43,9 @@ data class DashboardState(
     val todaySales: Long = 0,
     val todayProfit: Long = 0,
     val todayChecks: Int = 0,
+    val cashBalance: Long = 0,
+    val cardBalance: Long = 0,
+    val hasCash: Boolean = false,
     val shopName: String = "",
     val receivable: Long = 0,
     val payable: Long = 0,
@@ -67,9 +71,11 @@ class DashboardViewModel @Inject constructor(
     debts: DebtRepository,
     private val settings: SettingsRepository,
     commerce: uz.qarzdaftar.pro.data.CommerceRepository,
+    finance: uz.qarzdaftar.pro.database.FinanceDao,
 ) : ViewModel() {
 
-    val state: StateFlow<DashboardState> = combine(debts.ledger, settings.settings, commerce.products, commerce.saleSummaries) { l, s, products, sales ->
+    val state: StateFlow<DashboardState> = combine(debts.ledger, settings.settings, commerce.products, commerce.saleSummaries, finance.observeEntries()) { l, s, products, sales, cash ->
+        val balances = uz.qarzdaftar.pro.domain.Finance.balances(cash)
         val active = products.filter { !it.product.archived }
         val today = Dates.today()
         val todays = sales.filter { Dates.toLocalDate(it.sale.createdAt) == today }
@@ -78,6 +84,9 @@ class DashboardViewModel @Inject constructor(
             stockValue = active.sumOf { it.stockValue }, productCount = active.size,
             lowStock = active.count { it.lowStock || it.product.stockMilli <= 0 },
             todaySales = todays.sumOf { it.netTotal }, todayProfit = todays.sumOf { it.profit }, todayChecks = todays.size,
+            cashBalance = balances[uz.qarzdaftar.pro.domain.model.CashAccount.CASH] ?: 0,
+            cardBalance = balances[uz.qarzdaftar.pro.domain.model.CashAccount.CARD] ?: 0,
+            hasCash = cash.isNotEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardState())
 

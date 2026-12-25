@@ -10,6 +10,9 @@ import uz.qarzdaftar.pro.domain.model.SmsType
 import uz.qarzdaftar.pro.domain.model.MovementType
 import uz.qarzdaftar.pro.domain.model.ProductUnit
 import uz.qarzdaftar.pro.domain.model.RefundMode
+import uz.qarzdaftar.pro.domain.model.CashAccount
+import uz.qarzdaftar.pro.domain.model.CashCategory
+import uz.qarzdaftar.pro.domain.model.CashDirection
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
@@ -26,6 +29,12 @@ class Converters {
     @TypeConverter fun movement(v: String): MovementType = MovementType.valueOf(v)
     @TypeConverter fun refund(v: RefundMode): String = v.name
     @TypeConverter fun refund(v: String): RefundMode = RefundMode.valueOf(v)
+    @TypeConverter fun cashAccount(v: CashAccount): String = v.name
+    @TypeConverter fun cashAccount(v: String): CashAccount = CashAccount.valueOf(v)
+    @TypeConverter fun cashDir(v: CashDirection): String = v.name
+    @TypeConverter fun cashDir(v: String): CashDirection = CashDirection.valueOf(v)
+    @TypeConverter fun cashCat(v: CashCategory): String = v.name
+    @TypeConverter fun cashCat(v: String): CashCategory = CashCategory.valueOf(v)
 }
 
 @Database(
@@ -35,8 +44,9 @@ class Converters {
         CategoryEntity::class, ProductEntity::class, StockMovementEntity::class,
         SaleEntity::class, SaleItemEntity::class, ReturnEntity::class,
         DebtInstallmentEntity::class, AttachmentEntity::class,
+        CashEntryEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -50,6 +60,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun catalog(): CatalogDao
     abstract fun sales(): SalesDao
     abstract fun extras(): ExtrasDao
+    abstract fun finance(): FinanceDao
 
     companion object {
         const val NAME = "qarz_daftar_pro.db"
@@ -67,6 +78,21 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_2_3_SQL.forEach { db.execSQL(it) }
             }
         }
+
+        /** 3 → 4: kassa harakatlari (naqd, karta, daromad, xarajat). */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_3_4_SQL.forEach { db.execSQL(it) }
+            }
+        }
+
+        val MIGRATION_3_4_SQL = listOf(
+            "CREATE TABLE IF NOT EXISTS `cash_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `account` TEXT NOT NULL, `direction` TEXT NOT NULL, `category` TEXT NOT NULL, `amount` INTEGER NOT NULL, `refType` TEXT NOT NULL, `refId` INTEGER, `note` TEXT NOT NULL, `cancelled` INTEGER NOT NULL, `cancelReason` TEXT NOT NULL, `requestId` TEXT NOT NULL, `date` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS `index_cash_entries_account` ON `cash_entries` (`account`)",
+            "CREATE INDEX IF NOT EXISTS `index_cash_entries_date` ON `cash_entries` (`date`)",
+            "CREATE INDEX IF NOT EXISTS `index_cash_entries_refType_refId` ON `cash_entries` (`refType`, `refId`)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_cash_entries_requestId` ON `cash_entries` (`requestId`)",
+        )
 
         val MIGRATION_2_3_SQL = listOf(
             "CREATE TABLE IF NOT EXISTS `debt_installments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `debtId` INTEGER NOT NULL, `seq` INTEGER NOT NULL, `dueDate` INTEGER NOT NULL, `amount` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`debtId`) REFERENCES `debts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",

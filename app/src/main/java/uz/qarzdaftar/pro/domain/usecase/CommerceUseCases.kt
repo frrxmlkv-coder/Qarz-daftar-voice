@@ -1,6 +1,9 @@
 package uz.qarzdaftar.pro.domain.usecase
 
 import androidx.room.withTransaction
+import uz.qarzdaftar.pro.domain.model.CashAccount
+import uz.qarzdaftar.pro.domain.model.CashCategory
+import uz.qarzdaftar.pro.domain.model.CashDirection
 import uz.qarzdaftar.pro.core.Dates
 import uz.qarzdaftar.pro.core.Money
 import uz.qarzdaftar.pro.data.AuditLogger
@@ -201,6 +204,9 @@ class CreateSaleUseCase @Inject constructor(
                 ).getOrThrow()
                 db.sales().updateSale(db.sales().sale(saleId)!!.copy(debtId = debtId))
             }
+            val cash = CashLedger(db)
+            cash.post(CashAccount.CASH, CashDirection.IN, CashCategory.SALE, s.paidCash, CashLedger.REF_SALE, saleId, "Chek №$receipt", "${s.requestId}-cash")
+            cash.post(CashAccount.CARD, CashDirection.IN, CashCategory.SALE, s.paidCard, CashLedger.REF_SALE, saleId, "Chek №$receipt", "${s.requestId}-card")
             audit.log(
                 AUDIT_SALE, saleId, "create",
                 "Chek №$receipt: ${Money.format(total)} (naqd ${Money.format(s.paidCash)}, karta ${Money.format(s.paidCard)}, nasiya ${Money.format(s.debtAmount)})" +
@@ -241,6 +247,10 @@ class ReturnSaleItemUseCase @Inject constructor(
                 ReturnEntity(saleId = sale.id, saleItemId = item.id, productId = item.productId, qtyMilli = qtyMilli, amount = amount,
                     costAmount = cost, refundMode = mode, note = note.trim(), requestId = requestId)
             )
+            if (mode == RefundMode.CASH) {
+                CashLedger(db).post(CashAccount.CASH, CashDirection.OUT, CashCategory.REFUND, amount, CashLedger.REF_RETURN, rid,
+                    "Qaytarish, chek №${sale.receiptNo}: ${item.name}", "$requestId-cash")
+            }
             db.sales().updateItem(item.copy(returnedMilli = item.returnedMilli + qtyMilli))
             if (item.productId != null) {
                 db.catalog().product(item.productId)?.let { p ->

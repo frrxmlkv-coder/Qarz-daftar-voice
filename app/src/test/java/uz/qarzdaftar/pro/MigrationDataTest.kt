@@ -28,7 +28,7 @@ class MigrationDataTest {
     @get:Rule
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
 
-    private val allMigrations = arrayOf(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
+    private val allMigrations = arrayOf(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
 
     private fun seedVersion1() {
         helper.createDatabase(dbName, 1).apply {
@@ -63,10 +63,15 @@ class MigrationDataTest {
         helper.runMigrationsAndValidate(dbName, 3, true, AppDatabase.MIGRATION_2_3).close()
     }
 
+    @Test fun migrate3To4_schemaValid() {
+        helper.createDatabase(dbName, 3).close()
+        helper.runMigrationsAndValidate(dbName, 4, true, AppDatabase.MIGRATION_3_4).close()
+    }
+
     /** Eng muhim holat: eng eski versiyadan eng yangisiga, ma'lumot yo'qolmasdan. */
     @Test fun migrateAll_keepsUserData() = runBlocking {
         seedVersion1()
-        helper.runMigrationsAndValidate(dbName, 3, true, *allMigrations).close()
+        helper.runMigrationsAndValidate(dbName, 4, true, *allMigrations).close()
 
         val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, dbName)
             .addMigrations(*allMigrations)
@@ -83,6 +88,8 @@ class MigrationDataTest {
             // Bekor qilingan to'lov hisobga olinmaydi: 1 000 000 − 200 000 = 800 000
             val remaining = DebtCalculator.compute(debt, customer.name, db.debts().activePayments(10)).remaining
             assertEquals(800_000L, remaining)
+            // Yangi kassa jadvali bo'sh va ishlaydi
+            assertEquals(0L, db.finance().balance("CASH"))
         } finally {
             db.close()
         }

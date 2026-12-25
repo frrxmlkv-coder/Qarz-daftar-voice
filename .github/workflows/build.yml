@@ -46,13 +46,16 @@ jobs:
       - name: Unit, baza va migratsiya testlari
         run: ./gradlew testDirectDebugUnitTest
       - name: Baza sxemasi o'zgarmaganini tekshirish
+        if: always()
         run: |
           if ! git diff --exit-code -- app/schemas; then
             echo "::error::Baza tuzilmasi o'zgardi, lekin app/schemas yangilanmagan. Versiyani oshiring, migratsiya va MigrationDataTest'ga test qo'shing, yangi sxemani commit qiling."
             exit 1
           fi
           if [ -n "$(git status --porcelain -- app/schemas)" ]; then
-            echo "::error::Yangi sxema fayli commit qilinmagan:"; git status --porcelain -- app/schemas; exit 1
+            echo "::error::Yangi sxema fayli commit qilinmagan:"; git status --porcelain -- app/schemas
+            for f in $(git ls-files --others --exclude-standard -- app/schemas); do echo "===== $f"; cat "$f"; echo; echo "===== END"; done
+            exit 1
           fi
       - name: Test hisobotlari
         if: always()

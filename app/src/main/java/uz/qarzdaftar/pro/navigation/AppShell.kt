@@ -1,6 +1,8 @@
 package uz.qarzdaftar.pro.navigation
 
 import uz.qarzdaftar.pro.feature.sales.PosScreen
+import uz.qarzdaftar.pro.feature.finance.FinanceScreen
+import uz.qarzdaftar.pro.feature.finance.ProfitLossScreen
 import uz.qarzdaftar.pro.feature.sales.SaleDetailScreen
 import uz.qarzdaftar.pro.feature.sales.SalesHistoryScreen
 import uz.qarzdaftar.pro.feature.products.InventoryScreen
@@ -103,6 +105,8 @@ object Routes {
     const val SCANS = "scans"
     const val RATES = "rates"
     const val POS = "pos"
+    const val FINANCE = "finance"
+    const val PNL = "pnl"
     const val SALES = "sales"
     fun sale(id: Long) = "sale/$id"
     const val PRODUCTS = "products"
@@ -233,6 +237,8 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.CALCULATOR) { uz.qarzdaftar.pro.feature.tools.CalculatorScreen(nav) }
         composable(Routes.RATES) { uz.qarzdaftar.pro.feature.tools.RatesScreen() }
         composable(Routes.POS) { PosScreen(nav) }
+        composable(Routes.FINANCE) { FinanceScreen(nav) }
+        composable(Routes.PNL) { ProfitLossScreen(nav) }
         composable(Routes.SALES) { SalesHistoryScreen(nav) }
         composable("sale/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { SaleDetailScreen(nav) }
         composable(Routes.PRODUCTS) { ProductsScreen(nav) }

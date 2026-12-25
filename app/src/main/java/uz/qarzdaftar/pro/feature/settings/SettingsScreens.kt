@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.DocumentScanner
@@ -131,6 +132,7 @@ fun MoreScreen(nav: NavHostController) {
     val items = listOf(
         Triple(Icons.Default.PointOfSale, "Savdo (kassa)", Routes.POS),
         Triple(Icons.Default.History, "Savdo tarixi va qaytarish", Routes.SALES),
+        Triple(Icons.Default.AccountBalanceWallet, "Kassa va moliya (xarajat, foyda)", Routes.FINANCE),
         Triple(Icons.Default.Inventory2, "Mahsulotlar", Routes.PRODUCTS),
         Triple(Icons.Default.Warehouse, "Ombor (qoldiq, kirim-chiqim)", Routes.INVENTORY),
         Triple(Icons.Default.DocumentScanner, "Daftardan import (rasm orqali)", Routes.SCAN),

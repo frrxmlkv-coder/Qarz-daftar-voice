@@ -188,8 +188,8 @@ class DebtDetailViewModel @Inject constructor(
     private val _sms = MutableStateFlow<SmsDraft?>(null)
     val smsDraft: StateFlow<SmsDraft?> = _sms
 
-    fun pay(amount: Long, date: Long, note: String, requestId: String) = viewModelScope.launch {
-        addPayment(id, amount, date, note, requestId).onSuccess { r ->
+    fun pay(amount: Long, date: Long, note: String, requestId: String, account: uz.qarzdaftar.pro.domain.model.CashAccount = uz.qarzdaftar.pro.domain.model.CashAccount.CASH) = viewModelScope.launch {
+        addPayment(id, amount, date, note, requestId, account = account).onSuccess { r ->
             _events.emit(if (r.closed) "Qarz to'liq yopildi" else "To'lov saqlandi. Qoldiq: ${Money.format(r.remainingAfter)}")
             val st = state.value
             if (st != null && st.debt.direction == DebtDirection.GIVEN) {

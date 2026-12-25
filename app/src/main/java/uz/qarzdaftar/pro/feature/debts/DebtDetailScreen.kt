@@ -244,7 +244,7 @@ fun DebtDetailScreen(nav: NavHostController) {
         PaymentDialog(
             title = if (s.debt.direction == DebtDirection.GIVEN) "To'lov qabul qilish" else "To'lov qilish",
             remaining = s.remaining,
-            onConfirm = { amount, date, note, req -> vm.pay(amount, date, note, req); paying = false },
+            onConfirm = { amount, date, note, req, acc -> vm.pay(amount, date, note, req, acc); paying = false },
             onDismiss = { paying = false },
         )
     }

@@ -218,8 +218,8 @@ fun CustomerDetailScreen(nav: NavHostController) {
         PaymentDialog(
             title = if (dir == DebtDirection.GIVEN) "To'lov qabul qilish" else "Qarzimni qaytarish",
             remaining = remaining,
-            onConfirm = { amount, date, note, req ->
-                vm.receivePayment(dir, amount, date, note, req) {}
+            onConfirm = { amount, date, note, req, acc ->
+                vm.receivePayment(dir, amount, date, note, req, acc) {}
                 payDirection = null
             },
             onDismiss = { payDirection = null },

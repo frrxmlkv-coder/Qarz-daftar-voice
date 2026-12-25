@@ -2,6 +2,7 @@ package uz.qarzdaftar.pro.feature.dashboard
 
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Warehouse
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -131,6 +132,11 @@ fun DashboardScreen(nav: NavHostController) {
                     if (DashCard.SALES.name !in s.hidden && (s.productCount > 0 || s.todayChecks > 0)) add { m ->
                         StatCard("Bugungi savdo", Money.short(s.todaySales), Icons.Default.PointOfSale, fin.info, m,
                             "${s.todayChecks} chek · foyda ${Money.short(s.todayProfit)}", onClick = { nav.navigate(Routes.SALES) })
+                    }
+                    if (DashCard.CASH.name !in s.hidden && s.hasCash) add { m ->
+                        StatCard("Kassada", Money.short(s.cashBalance + s.cardBalance), Icons.Default.AccountBalanceWallet,
+                            if (s.cashBalance + s.cardBalance < 0) fin.negative else fin.positive, m,
+                            "naqd ${Money.short(s.cashBalance)} · karta ${Money.short(s.cardBalance)}", onClick = { nav.navigate(Routes.FINANCE) })
                     }
                     // Ombor kartasi faqat mahsulot qo'shilgandan keyin ko'rinadi (faqat qarz daftari ishlatuvchilarga xalaqit bermaydi)
                     if (DashCard.STOCK.name !in s.hidden && s.productCount > 0) add { m ->

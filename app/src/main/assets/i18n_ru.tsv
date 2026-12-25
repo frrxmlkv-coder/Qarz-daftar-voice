@@ -907,3 +907,70 @@ Qarzdan ayirildi	Вычтено из долга
 Sotuv	Продажа
 Qaytarish, chek №{}	Возврат, чек №{}
 Nasiya savdo, chek №{}	Продажа в долг, чек №{}
+Naqd kassa	Наличная касса
+Karta / bank	Карта / банк
+Qarz to'lovi	Оплата долга
+Tovar qaytarish	Возврат товара
+Boshqa daromad	Прочий доход
+Sarmoya qo'shildi	Вложен капитал
+Tovar xaridi	Закупка товара
+Ijara	Аренда
+Maosh	Зарплата
+Kommunal	Коммунальные
+Transport	Транспорт
+Soliq	Налог
+Boshqa xarajat	Прочий расход
+Egasi oldi	Взял владелец
+O'tkazma	Перевод
+Kassa sanog'i farqi	Разница при пересчёте кассы
+Kassa va moliya	Касса и финансы
+Kassa va moliya (xarajat, foyda)	Касса и финансы (расходы, прибыль)
+Foyda-zarar	Прибыль и убытки
+Foyda va zarar	Прибыль и убытки
+Jami pul	Всего денег
+Qoldiq manfiy. Kassadagi haqiqiy pulni «Sanoq» orqali kiriting — farq avtomatik to'g'rilanadi.	Остаток отрицательный. Введите реальную сумму в кассе через «Пересчёт» — разница исправится автоматически.
+Xarajat	Расход
+Sanoq	Пересчёт
+Kassa hali bo'sh	Касса пока пуста
+Savdo va qarz to'lovlari endi kassaga avtomatik yoziladi. Hozir qo'lingizdagi pulni «Sanoq» orqali kiriting — shundan boshlab hisob yuritiladi.	Продажи и оплаты долгов теперь автоматически записываются в кассу. Введите деньги, которые сейчас на руках, через «Пересчёт» — с этого начнётся учёт.
+Bu davrda harakat yo'q	За этот период движений нет
+Yozuvni bekor qilish	Отменить запись
+{}: {}. Yozuv o'chirilmaydi, hisobdan chiqariladi.	{}: {}. Запись не удаляется, а исключается из учёта.
+Bu yozuv qarz to'lovidan avtomatik yozilgan. Bekor qilish uchun qarz sahifasida to'lovni bekor qiling.	Эта запись создана автоматически из оплаты долга. Чтобы отменить, отмените оплату на странице долга.
+Bu yozuv savdodan avtomatik yozilgan. Pulni qaytarish uchun «Savdo tarixi»dan tovar qaytarishni bajaring.	Эта запись создана автоматически из продажи. Чтобы вернуть деньги, оформите возврат в «Истории продаж».
+{} · {} · bekor qilingan	{} · {} · отменено
+Tovar xaridi foyda-zararga kirmaydi: u sotilganda tannarx sifatida hisoblanadi.	Закупка товара не входит в прибыль и убытки: она учитывается как себестоимость при продаже.
+Egasi olgan pul xarajat emas — foydani kamaytirmaydi, faqat kassadan chiqadi.	Деньги, взятые владельцем, не расход — прибыль не уменьшают, только уходят из кассы.
+Qayerdan:	Откуда:
+Qayerga: {}	Куда: {}
+O'tkazish	Перевести
+Kassa sanog'i	Пересчёт кассы
+Hisobda: {}	По учёту: {}
+Sanalgan pul (so'm)	Пересчитано (сум)
+Farq yo'q	Разницы нет
+Ortiqcha: {}	Излишек: {}
+Kamomad: {}	Недостача: {}
+Sof foyda	Чистая прибыль
+ba'zi tovarlar tannarxi noma'lum	себестоимость некоторых товаров неизвестна
+Tovar tannarxi	Себестоимость товара
+Yalpi foyda	Валовая прибыль
+Kassa farqi	Разница кассы
+Qanday hisoblanadi	Как считается
+Savdo — nasiya qismi bilan birga (sotilgan payt). Tovar tannarxi — sotilgan tovarning kirim narxi. Xarajatlar — kassadan qo'lda yozilgan ijara, maosh va boshqalar. Tovar xaridi, o'tkazma va egasi olgan pul foydaga ta'sir qilmaydi.	Продажи — вместе с долговой частью (на момент продажи). Себестоимость — закупочная цена проданного товара. Расходы — аренда, зарплата и прочее, записанные в кассе вручную. Закупка товара, переводы и деньги владельца на прибыль не влияют.
+O'tkazildi	Переведено
+Farq yo'q — kassa to'g'ri	Разницы нет — касса верна
+Ortiqcha {} yozildi	Записан излишек {}
+Kamomad {} yozildi	Записана недостача {}
+Bekor qilindi	Отменено
+Kassada	В кассе
+naqd {} · karta {}	нал. {} · карта {}
+Kassadagi pul	Деньги в кассе
+Sana kelajakda bo'lishi mumkin emas	Дата не может быть в будущем
+Bu turni qo'lda tanlab bo'lmaydi	Этот тип нельзя выбрать вручную
+Hisoblar har xil bo'lishi kerak	Счета должны быть разными
+Summa manfiy bo'lishi mumkin emas	Сумма не может быть отрицательной
+Yozuv topilmadi	Запись не найдена
+Bu yozuv savdo yoki to'lovdan avtomatik yozilgan — o'sha joyda bekor qiling	Эта запись создана автоматически из продажи или оплаты — отмените её там
+Qarz #{} to'lovi	Оплата долга #{}
+Sanoq: {}, hisobda {}	Пересчёт: {}, по учёту {}
+Qaytarish, chek №{}: {}	Возврат, чек №{}: {}

@@ -134,9 +134,12 @@ class CustomerDetailViewModel @Inject constructor(
     }
 
     /** Mijozning ochiq qarzlariga to'lov (eskisidan boshlab). */
-    fun receivePayment(direction: DebtDirection, amount: Long, date: Long, note: String, requestId: String, onDone: () -> Unit) =
+    fun receivePayment(
+        direction: DebtDirection, amount: Long, date: Long, note: String, requestId: String,
+        account: uz.qarzdaftar.pro.domain.model.CashAccount = uz.qarzdaftar.pro.domain.model.CashAccount.CASH, onDone: () -> Unit,
+    ) =
         viewModelScope.launch {
-            pay(id, direction, amount, date, note, requestId).onSuccess {
+            pay(id, direction, amount, date, note, requestId, account = account).onSuccess {
                 _events.emit("To'lov saqlandi. Qoldiq: ${uz.qarzdaftar.pro.core.Money.format(it.remainingAfter)}")
                 onDone()
                 val s = state.value.summary
