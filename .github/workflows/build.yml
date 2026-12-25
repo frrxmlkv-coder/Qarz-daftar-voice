@@ -19,21 +19,27 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/robolectric-sdk
-          key: robolectric-android-all-instrumented-14-robolectric-10818077-i7
-      - name: Robolectric SDK (bir marta yuklanadi, SHA1 tekshiriladi)
+          key: robolectric-offline-14-10818077-i7-sqlite4java-1.0.392
+      # Robolectric test paytida Android kutubxonasi va SQLite'ni tarmoqdan oladi; Maven Central 429 qaytargani uchun
+      # ular oldindan yuklanadi (SHA1 tekshiriladi), keshlanadi va testlar oflayn ishlaydi.
+      - name: Robolectric fayllari (bir marta yuklanadi)
         run: |
-          d=~/robolectric-sdk; n=android-all-instrumented-14-robolectric-10818077-i7.jar
-          p=org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/$n
-          mkdir -p $d
-          if [ ! -s "$d/$n" ]; then
+          d=~/robolectric-sdk; mkdir -p $d
+          fetch() { # $1=yo'l (maven2 dan keyin), $2=fayl nomi
+            [ -s "$d/$2" ] && return 0
             for m in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do
               for i in 1 2 3; do
-                if curl -fsSL --retry 3 -o "$d/$n" "$m/$p" && curl -fsSL --retry 3 -o "$d/$n.sha1" "$m/$p.sha1"; then break 2; fi
-                rm -f "$d/$n"; sleep 15
+                if curl -fsSL --retry 3 -o "$d/$2" "$m/$1" && curl -fsSL --retry 3 -o "$d/$2.sha1" "$m/$1.sha1"; then
+                  echo "$(cut -c1-40 "$d/$2.sha1")  $d/$2" | sha1sum -c - && return 0
+                fi
+                rm -f "$d/$2"; sleep 15
               done
             done
-            echo "$(cut -c1-40 "$d/$n.sha1")  $d/$n" | sha1sum -c -
-          fi
+            return 1
+          }
+          fetch org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/android-all-instrumented-14-robolectric-10818077-i7.jar android-all-instrumented-14-robolectric-10818077-i7.jar
+          fetch com/almworks/sqlite4java/sqlite4java/1.0.392/sqlite4java-1.0.392.jar sqlite4java-1.0.392.jar
+          fetch com/almworks/sqlite4java/libsqlite4java-linux-amd64/1.0.392/libsqlite4java-linux-amd64-1.0.392.so libsqlite4java-linux-amd64-1.0.392.so
           echo "ROBOLECTRIC_SDK_DIR=$d" >> "$GITHUB_ENV"
           ls -la $d
       - name: Imzo kalitini tayyorlash (GitHub Secrets)
@@ -78,6 +84,9 @@ jobs:
             for f in $(git ls-files --others --exclude-standard -- app/schemas); do echo "===== $f"; cat "$f"; echo; echo "===== END"; done
             exit 1
           fi
+      - name: Robolectric oflayn xatosi bo'lsa – qaysi fayl yetishmadi
+        if: failure()
+        run: grep -rhoE "(Path is not a file|Unable to read file): [^&<]*" app/build/test-results | sort -u | head || true
       - name: Test hisobotlari
         if: always()
         uses: actions/upload-artifact@v4
