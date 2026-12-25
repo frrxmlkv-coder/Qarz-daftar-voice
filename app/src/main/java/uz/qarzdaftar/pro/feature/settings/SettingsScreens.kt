@@ -1,5 +1,6 @@
 package uz.qarzdaftar.pro.feature.settings
 
+import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.foundation.clickable
@@ -128,6 +129,8 @@ class SettingsViewModel @Inject constructor(
 @Composable
 fun MoreScreen(nav: NavHostController) {
     val items = listOf(
+        Triple(Icons.Default.PointOfSale, "Savdo (kassa)", Routes.POS),
+        Triple(Icons.Default.History, "Savdo tarixi va qaytarish", Routes.SALES),
         Triple(Icons.Default.Inventory2, "Mahsulotlar", Routes.PRODUCTS),
         Triple(Icons.Default.Warehouse, "Ombor (qoldiq, kirim-chiqim)", Routes.INVENTORY),
         Triple(Icons.Default.DocumentScanner, "Daftardan import (rasm orqali)", Routes.SCAN),

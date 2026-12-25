@@ -817,3 +817,93 @@ paket	пакет
 blok	блок
 metr	метр
 litr	литр
+# --- POS savdo (3-bosqich) ---
+Savdo	Продажа
+Savdo (kassa)	Продажа (касса)
+Savdo tarixi	История продаж
+Savdo tarixi va qaytarish	История продаж и возвраты
+Bugungi savdo	Продажи за сегодня
+Bugungi savdo va foyda	Продажи и прибыль за сегодня
+{} chek · foyda {}	{} чеков · прибыль {}
+{} ta chek	{} чеков
+Aralash	Смешанная
+Naqd	Наличные
+Karta	Карта
+Nasiya	В долг
+Nasiyaga qoladi	Остаётся в долг
+Nasiyani qaytarish muddati	Срок возврата долга
+Nasiya uchun mijozni tanlang	Выберите клиента для продажи в долг
+Nasiya qarzi topilmadi	Долг по продаже не найден
+Nasiyadan ayirish	Вычесть из долга
+Naqd qaytarish	Вернуть наличными
+Bu savdoda nasiya yo'q — naqd qaytaring	В этой продаже нет долга — верните наличными
+Nasiya qoldig'i ({}) qaytariladigan summadan kam — naqd qaytaring	Остаток долга ({}) меньше суммы возврата — верните наличными
+Chegirma	Скидка
+Chegirma jami summadan katta	Скидка больше общей суммы
+Chegirma noto'g'ri	Неверная скидка
+Chek	Чек
+Chek №{}	Чек №{}
+Chek №{} · {}	Чек №{} · {}
+Chek PDF	Чек PDF
+Chekni ulashish	Поделиться чеком
+PDF ulashish	Поделиться PDF
+Erkin summa	Свободная сумма
+Foyda	Прибыль
+Jami	Итого
+Narx	Цена
+Narx (1 {})	Цена (1 {})
+Soni	Количество
+Kamaytirish	Уменьшить
+Ko'paytirish	Увеличить
+Qo'shish	Добавить
+Savatcha	Корзина
+Savatcha bo'sh	Корзина пуста
+{} ta mahsulot	{} товаров
+{} qo'shildi	{} добавлен
+Mahsulot nomi yoki shtrix-kod…	Название товара или штрихкод…
+Mahsulotlar yo'q	Товаров нет
+Mahsulotni bosib savatchaga qo'shing	Нажмите на товар, чтобы добавить в корзину
+Mahsulot qo'shing yoki ro'yxatda yo'q tovarni «Erkin summa» orqali soting.	Добавьте товары или продайте товар без списка через «Свободную сумму».
++ Mijozni biriktirish	+ Привязать клиента
+Mijoz: {}	Клиент: {}
+To'lash kerak	К оплате
+To'lov turi	Способ оплаты
+To'lov →	Оплата →
+Sotish · {}	Продать · {}
+Naqd va karta jami summadan ko'p	Наличные и карта больше общей суммы
+To'lov summalari manfiy bo'lishi mumkin emas	Суммы оплаты не могут быть отрицательными
+To'lovlar yig'indisi ({}) jami summaga ({}) teng emas	Сумма оплат ({}) не равна итогу ({})
+«{}» omborda yetarli emas: bor {}	«{}» недостаточно на складе: есть {}
+Butun son kiriting	Введите целое число
+Miqdor noto'g'ri	Неверное количество
+Miqdor (ko'pi bilan {})	Количество (не более {})
+Ko'pi bilan {} qaytarish mumkin	Можно вернуть не более {}
+Qaytariladigan miqdorni kiriting	Введите количество для возврата
+Qaytariladigan summa: {}	Сумма возврата: {}
+Qaytarish	Возврат
+Qaytarish: {}	Возврат: {}
+Qaytarildi {}	Возвращено {}
+Qaytarildi: {} — {}	Возвращено: {} — {}
+Tovar omborga qaytadi.	Товар вернётся на склад.
+Mahsulotni qaytarish uchun qator yonidagi ↶ tugmasini bosing.	Чтобы вернуть товар, нажмите ↶ рядом со строкой.
+Savdo qatori topilmadi	Строка продажи не найдена
+Savdo topilmadi	Продажа не найдена
+Savdo yo'q	Продаж нет
+Bu davrda savdo qilinmagan.	За этот период продаж не было.
+Sof savdo	Чистые продажи
+Sof summa	Чистая сумма
+7 kun	7 дней
+Ombor hisobiga kirmaydi, tannarx noma'lum.	Не учитывается на складе, себестоимость неизвестна.
+ro'yxatda yo'q tovar	товар не из списка
+ba'zi tannarxlar noma'lum	часть себестоимостей неизвестна
+tannarx bo'yicha	по себестоимости
+Topilmadi	Не найдено
+Qoldiq: {}	Остаток: {}
+Summa: {}	Сумма: {}
+Narx: {} / {}. Omborda: {}	Цена: {} / {}. На складе: {}
+Xaridingiz uchun rahmat!	Спасибо за покупку!
+Naqd qaytarildi	Возвращено наличными
+Qarzdan ayirildi	Вычтено из долга
+Sotuv	Продажа
+Qaytarish, chek №{}	Возврат, чек №{}
+Nasiya savdo, chek №{}	Продажа в долг, чек №{}

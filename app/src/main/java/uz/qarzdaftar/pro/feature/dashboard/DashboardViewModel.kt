@@ -28,6 +28,7 @@ enum class DashCard(val label: String) {
     WEEK_CHART("Kunlik qaytarilgan qarz (7 kun)"),
     MONTH_CHART("Qarzlar dinamikasi (6 oy)"),
     TOP("Eng katta qarzdorlar"),
+    SALES("Bugungi savdo va foyda"),
     STOCK("Ombor qiymati"),
 }
 
@@ -38,6 +39,9 @@ data class DashboardState(
     /** Kam qolgan yoki tugagan mahsulotlar soni. */
     val lowStock: Int = 0,
     val productCount: Int = 0,
+    val todaySales: Long = 0,
+    val todayProfit: Long = 0,
+    val todayChecks: Int = 0,
     val shopName: String = "",
     val receivable: Long = 0,
     val payable: Long = 0,
@@ -65,12 +69,15 @@ class DashboardViewModel @Inject constructor(
     commerce: uz.qarzdaftar.pro.data.CommerceRepository,
 ) : ViewModel() {
 
-    val state: StateFlow<DashboardState> = combine(debts.ledger, settings.settings, commerce.products) { l, s, products ->
+    val state: StateFlow<DashboardState> = combine(debts.ledger, settings.settings, commerce.products, commerce.saleSummaries) { l, s, products, sales ->
         val active = products.filter { !it.product.archived }
+        val today = Dates.today()
+        val todays = sales.filter { Dates.toLocalDate(it.sale.createdAt) == today }
         build(l).copy(
             shopName = s.shopName, hidden = s.dashboardHidden, loading = false,
             stockValue = active.sumOf { it.stockValue }, productCount = active.size,
             lowStock = active.count { it.lowStock || it.product.stockMilli <= 0 },
+            todaySales = todays.sumOf { it.netTotal }, todayProfit = todays.sumOf { it.profit }, todayChecks = todays.size,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardState())
 

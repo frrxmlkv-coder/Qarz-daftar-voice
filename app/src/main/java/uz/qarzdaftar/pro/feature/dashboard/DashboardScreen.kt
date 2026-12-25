@@ -1,5 +1,6 @@
 package uz.qarzdaftar.pro.feature.dashboard
 
+import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -82,7 +83,11 @@ fun DashboardScreen(nav: NavHostController) {
 
     ScreenScaffold(
         title = s.shopName.ifBlank { "Qarz Daftar Pro" },
-        actions = { IconButton(onClick = { configure = true }) { Icon(Icons.Default.Tune, "Kartochkalarni sozlash") } },
+        actions = {
+            // Tezkor savdo: mahsulot qo'shilgan bo'lsa bir bosishda kassa oynasi
+            if (s.productCount > 0) IconButton(onClick = { nav.navigate(Routes.POS) }) { Icon(Icons.Default.PointOfSale, "Savdo") }
+            IconButton(onClick = { configure = true }) { Icon(Icons.Default.Tune, "Kartochkalarni sozlash") }
+        },
     ) { padding ->
         ScreenBox {
             LazyColumn(
@@ -122,6 +127,10 @@ fun DashboardScreen(nav: NavHostController) {
                     if (DashCard.TODAY.name !in s.hidden) add { m ->
                         StatCard("Bugun qaytarildi", Money.short(s.todayCollected), Icons.Default.Payments, fin.info, m,
                             "berildi: ${Money.short(s.todayGiven)} · to'landi: ${Money.short(s.todayPaidOut)}")
+                    }
+                    if (DashCard.SALES.name !in s.hidden && (s.productCount > 0 || s.todayChecks > 0)) add { m ->
+                        StatCard("Bugungi savdo", Money.short(s.todaySales), Icons.Default.PointOfSale, fin.info, m,
+                            "${s.todayChecks} chek · foyda ${Money.short(s.todayProfit)}", onClick = { nav.navigate(Routes.SALES) })
                     }
                     // Ombor kartasi faqat mahsulot qo'shilgandan keyin ko'rinadi (faqat qarz daftari ishlatuvchilarga xalaqit bermaydi)
                     if (DashCard.STOCK.name !in s.hidden && s.productCount > 0) add { m ->
