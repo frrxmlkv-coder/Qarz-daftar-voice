@@ -86,7 +86,8 @@ jobs:
           fi
       - name: Robolectric oflayn xatosi bo'lsa – qaysi fayl yetishmadi
         if: failure()
-        run: grep -rhoE "(Path is not a file|Unable to read file): [^&<]*" app/build/test-results | sort -u | head || true
+        run: |
+          grep -rhoE "(Path is not a file|Unable to read file): [^&<]*" app/build/test-results | sort -u | head || true
       - name: Test hisobotlari
         if: always()
         uses: actions/upload-artifact@v4
