@@ -64,5 +64,34 @@ Har bir bosqich: o'zgargan fayllar, funksiyalar, test va build natijasi, qolgan 
 - Skaner birinchi marta ishlaganda internet kerak (Google Play moduli yuklanadi).
 - `CommerceUseCases.kt` dagi savdo va qaytarish mantiqi tiklangan, lekin ekrani 3-bosqichda ulanadi.
 
-## 3-bosqich — POS savdo ⏳
-Savdo oynasi (naqd, karta, nasiya, aralash, chegirma), chek PDF, savdo tarixi, qaytarish.
+## 3-bosqich — POS savdo ✅ (2026-12-26)
+
+### Bajarildi
+- **Savdo oynasi:** mahsulot qidirish va shtrix-kod, savatcha, kasr miqdor (kg, litr), erkin summa (ro'yxatda yo'q tovar), chegirma.
+- **To'lov:** naqd, karta, nasiya, aralash. Nasiya qismi mijoz qarziga avtomatik yoziladi (qaytarish muddati bilan).
+- **Chek:** PDF va ulashish. **Savdo tarixi:** davr bo'yicha, foyda bilan.
+- **Qaytarish:** tovar omborga qaytadi; pul naqd yoki nasiya qarzidan ayiriladi; chegirma proporsional hisoblanadi.
+- **Bosh sahifa:** bugungi savdo va foyda kartasi, tezkor "Savdo" tugmasi (mahsulot bo'lsa). Pastki menyu o'zgarmadi.
+- Kod 2a19c58 dan tiklandi va joriy kodga moslandi.
+
+### Kafolatlar (testlar bilan)
+- Savdo bitta tranzaksiya: qarz yaratilmasa (masalan noto'g'ri muddat), savdo ham, ombor harakati ham yozilmaydi.
+- Bir mahsulot bir necha qatorda bo'lsa, ombor qoldig'i jamlab tekshiriladi.
+- Takroriy bosish — bitta savdo, bitta qaytarish. Chek raqamlari ketma-ket.
+
+### O'zgargan fayllar
+- yangi: `feature/sales/PosScreen.kt`, `SalesScreens.kt`, `SalesViewModels.kt`, `core/ReceiptPdf.kt`, `test/.../SaleDbTest.kt` (14)
+- o'zgardi: `navigation/AppShell.kt`, `feature/settings/SettingsScreens.kt`, `feature/dashboard/*`, `res/xml/file_paths.xml`, `assets/i18n_ru.tsv` (+92), `app/build.gradle.kts`
+
+### Test va build
+| | Natija |
+|---|---|
+| Unit testlar | 138 ta ✅ |
+| Build, versiya 2.6.0 (8) | ✅ |
+
+### Qolgan muammolar
+- Naqd va karta tushumi hali kassaga yozilmaydi — 4-bosqichda (kassa va moliya) ulanadi.
+- CI'da Robolectric kutubxonasi tarmoqdan yuklanadi; bir marta yuklashda vaqtinchalik xato bo'ldi (qayta ishga tushirish bilan o'tdi). Keshlash qo'shiladi.
+
+## 4-bosqich — kassa va moliya ⏳
+Kassa va hisoblar (naqd, karta), daromad va xarajatlar, foyda-zarar; savdo va qarz to'lovlari kassaga avtomatik yoziladi.
