@@ -46,6 +46,8 @@ data class DashboardState(
     val cashBalance: Long = 0,
     val cardBalance: Long = 0,
     val hasCash: Boolean = false,
+    /** Oxirgi zaxira nusxadan beri kunlar; null – hech qachon olinmagan. */
+    val backupAgeDays: Long? = null,
     val shopName: String = "",
     val receivable: Long = 0,
     val payable: Long = 0,
@@ -87,6 +89,7 @@ class DashboardViewModel @Inject constructor(
             cashBalance = balances[uz.qarzdaftar.pro.domain.model.CashAccount.CASH] ?: 0,
             cardBalance = balances[uz.qarzdaftar.pro.domain.model.CashAccount.CARD] ?: 0,
             hasCash = cash.isNotEmpty(),
+            backupAgeDays = s.lastBackupAt.takeIf { it > 0 }?.let { (Dates.now() - it) / 86_400_000L },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardState())
 

@@ -74,7 +74,9 @@ class BackupViewModel @Inject constructor(
         busy.value = false
     }
 
-    fun restore(uri: Uri, password: String) = viewModelScope.launch {
+    fun restore(uri: Uri, password: String, pin: String) = viewModelScope.launch {
+        // Tiklash joriy ma'lumotni almashtiradi – egasining PIN-i qayta so'raladi (ochiq qolgan telefondan himoya)
+        if (state.value.pinEnabled && !settings.verifyPin(pin)) { _events.emit("PIN-kod noto'g'ri"); return@launch }
         busy.value = true
         backup.restore(uri, password).onSuccess {
             _events.emit("Tiklandi: ${it.customers} mijoz, ${it.debts} qarz, ${it.payments} to'lov")
@@ -144,6 +146,8 @@ fun BackupScreen(onBack: () -> Unit) {
     if (mode != null && uri != null) {
         var password by remember { mutableStateOf("") }
         var password2 by remember { mutableStateOf("") }
+        var pin by remember { mutableStateOf("") }
+        val needPin = !(mode == "export") && s.pinEnabled
         val export = mode == "export"
         AlertDialog(
             onDismissRequest = { mode = null; pendingUri = null },
@@ -155,13 +159,16 @@ fun BackupScreen(onBack: () -> Unit) {
                     if (export) OutlinedTextField(password2, { password2 = it }, label = { Text("Parolni takrorlang") }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         isError = password2.isNotEmpty() && password2 != password)
+                    if (needPin) OutlinedTextField(pin, { if (it.length <= 4 && it.all(Char::isDigit)) pin = it }, label = { Text("Sizning PIN-kodingiz") },
+                        singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
                 }
             },
             confirmButton = {
                 TextButton(
-                    enabled = password.length >= 4 && (!export || password == password2),
+                    enabled = password.length >= 4 && (!export || password == password2) && (!needPin || pin.length == 4),
                     onClick = {
-                        if (export) vm.export(uri, password) else vm.restore(uri, password)
+                        if (export) vm.export(uri, password) else vm.restore(uri, password, pin)
                         mode = null; pendingUri = null
                     },
                 ) { Text(if (export) "Saqlash" else "Tiklash") }

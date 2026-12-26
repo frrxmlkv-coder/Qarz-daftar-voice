@@ -12,6 +12,8 @@ class AuditLogger @Inject constructor(private val dao: AuditDao) {
         dao.insert(AuditLogEntity(entityType = entityType, entityId = entityId, action = action, details = details, actor = uz.qarzdaftar.pro.domain.Session.actorName))
 
     fun recent() = dao.observeRecent(300)
+    /** Audit ekrani uchun: oxirgi 5000 yozuv. */
+    fun all() = dao.observeRecent(5000)
     fun forEntity(type: String, id: Long) = dao.observeFor(type, id)
 
     companion object {

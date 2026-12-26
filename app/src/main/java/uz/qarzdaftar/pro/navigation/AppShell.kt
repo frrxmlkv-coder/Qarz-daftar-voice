@@ -113,6 +113,7 @@ object Routes {
     const val PNL = "pnl"
     const val STAFF = "staff"
     const val CRM = "crm"
+    const val SYSTEM_CHECK = "system_check"
     const val SALES = "sales"
     fun sale(id: Long) = "sale/$id"
     /** Yangi savdodan keyin: nasiya bo'lsa SMS taklif qilinadi. */
@@ -262,6 +263,7 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.POS) { Guard(nav, Perm.SELL) { PosScreen(nav) } }
         composable(Routes.FINANCE) { Guard(nav, Perm.FINANCE) { FinanceScreen(nav) } }
         composable(Routes.STAFF) { Guard(nav, Perm.STAFF) { uz.qarzdaftar.pro.feature.staff.StaffScreen(nav) } }
+        composable(Routes.SYSTEM_CHECK) { Guard(nav, Perm.AUDIT) { uz.qarzdaftar.pro.feature.security.SystemCheckScreen(back) } }
         composable(Routes.CRM) { Guard(nav, Perm.REPORTS) { uz.qarzdaftar.pro.feature.crm.CrmScreen(nav) } }
         composable(Routes.PNL) { Guard(nav, Perm.REPORTS) { ProfitLossScreen(nav) } }
         composable(Routes.SALES) { Guard(nav, Perm.REPORTS) { SalesHistoryScreen(nav) } }

@@ -3,6 +3,7 @@ package uz.qarzdaftar.pro.feature.dashboard
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -97,6 +98,24 @@ fun DashboardScreen(nav: NavHostController) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item { HeaderCard(s) }
+                // Zaxira eslatmasi: ma'lumot bor, lekin 7 kundan beri (yoki hech qachon) zaxira olinmagan
+                val needBackup = !s.loading && (!s.isEmpty || s.productCount > 0) && (s.backupAgeDays == null || s.backupAgeDays >= 7)
+                if (needBackup && uz.qarzdaftar.pro.domain.Session.can(uz.qarzdaftar.pro.domain.model.Perm.BACKUP)) item {
+                    androidx.compose.material3.Card(
+                        Modifier.fillMaxWidth().clickable { nav.navigate(Routes.BACKUP) },
+                        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = AppColors.finance.warning.copy(alpha = 0.12f)),
+                    ) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Backup, null, tint = AppColors.finance.warning)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                if (s.backupAgeDays == null) "Zaxira nusxa hali olinmagan. Telefon yo'qolsa, ma'lumot ham yo'qoladi — hozir saqlang."
+                                else "Oxirgi zaxira nusxa ${s.backupAgeDays} kun oldin olingan. Yangisini saqlang.",
+                                fontSize = 13.sp, modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
 
                 if (!s.loading && s.isEmpty) {
                     item {

@@ -1094,3 +1094,49 @@ Nasiya savdodan keyin	После продажи в долг
 Bu savdoda mijoz yo'q	В этой продаже нет клиента
 tugagan	закончился
 Kam qolgan tovarlar: {}	Заканчиваются товары: {}
+Tovarlar reytingi	Рейтинг товаров
+Hozirgi holat	Текущее состояние
+{} · {} ta chek	{} · {} чеков
+Ba'zi tovarlar tannarxi kiritilmagan – foyda taxminiy.	Себестоимость некоторых товаров не указана — прибыль приблизительная.
+{} · {} ta tovar	{} · {} товаров
+Tovar	Товар
+Sotildi	Продано
+Tushum	Выручка
+Ko'rsatkich	Показатель
+SOF FOYDA	ЧИСТАЯ ПРИБЫЛЬ
+Tovar xaridi, o'tkazmalar va egasi olgan pul foydaga kirmaydi.	Закупка товара, переводы и деньги владельца в прибыль не входят.
+Tovar xaridi, o'tkazmalar va egasi olgan pul foydaga kirmaydi. Ba'zi tovarlar tannarxi kiritilmagan – foyda taxminiy.	Закупка товара, переводы и деньги владельца в прибыль не входят. Себестоимость некоторых товаров не указана — прибыль приблизительная.
+Qiymati (tannarx)	Стоимость (себест.)
+Qiymati (sotuv)	Стоимость (продажа)
+Kam	Мало
+Bor	Есть
+Kutilayotgan ustama: {}	Ожидаемая наценка: {}
+Kassa harakati	Движение кассы
+{} · {} ta yozuv	{} · {} записей
+Hisob	Счёт
+Farq (kirim − chiqim): {}. O'tkazmalar ikkala hisobda ko'rinadi.	Разница (приход − расход): {}. Переводы видны на обоих счетах.
+Vaqt	Время
+Kim	Кто
+Bo'lim	Раздел
+Amal	Действие
+Tafsilot	Подробности
+Qidirish	Поиск
+Hamma xodim	Все сотрудники
+{} ta yozuv	{} записей
+Ekranda 500 tasi ko'rsatildi — hammasi Excel/PDF'da	На экране показаны 500 — все в Excel/PDF
+Ma'lumotlarni tekshirish	Проверка данных
+Ilova baza, ombor, cheklar, nasiya, to'lovlar va kassa bir-biriga mos kelishini tekshiradi. Hech narsa o'zgartirilmaydi.	Приложение проверяет, что база, склад, чеки, долги, оплаты и касса согласованы. Ничего не изменяется.
+Hammasi joyida ✅	Всё в порядке ✅
+{} ta tekshiruvda muammo bor	Проблемы в {} проверках
+Tekshirildi: {}	Проверено: {}
+Muammo bo'lsa: hech narsani o'chirmang, avval zaxira nusxa oling. Topilgan yozuvlarni ko'rsatilgan chek yoki mahsulot bo'yicha tekshiring.	Если есть проблемы: ничего не удаляйте, сначала сделайте резервную копию. Проверьте найденные записи по указанному чеку или товару.
+Baza fayli (SQLite)	Файл базы (SQLite)
+Bog'liqliklar	Связи
+Ombor qoldig'i va harakatlar	Остаток склада и движения
+Cheklar hisob-kitobi	Расчёты в чеках
+Nasiya savdolar va qarzlar	Продажи в долг и долги
+Qarz to'lovlari	Оплаты долгов
+Savdo va kassa	Продажи и касса
+Zaxira nusxa hali olinmagan. Telefon yo'qolsa, ma'lumot ham yo'qoladi — hozir saqlang.	Резервная копия ещё не сделана. Если телефон потеряется, пропадут и данные — сохраните сейчас.
+Oxirgi zaxira nusxa {} kun oldin olingan. Yangisini saqlang.	Последняя резервная копия сделана {} дн. назад. Сохраните новую.
+Sizning PIN-kodingiz	Ваш PIN-код

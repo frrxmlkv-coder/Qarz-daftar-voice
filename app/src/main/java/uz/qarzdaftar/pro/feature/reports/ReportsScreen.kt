@@ -73,7 +73,10 @@ import java.io.File
 import java.time.LocalDate
 import javax.inject.Inject
 
-enum class ReportKind(val label: String) { DEBTORS("Qarzdorlar"), DEBTS("Qarzlar ro'yxati"), MONTHLY("Oylik hisobot") }
+enum class ReportKind(val label: String, val business: Boolean = false) {
+    DEBTORS("Qarzdorlar"), DEBTS("Qarzlar ro'yxati"), MONTHLY("Oylik hisobot"),
+    SALES("Savdo", true), PRODUCTS("Tovarlar reytingi", true), PNL("Foyda-zarar", true), STOCK("Ombor", true), CASH("Kassa", true),
+}
 enum class ExportFormat { PDF, XLSX }
 
 /** Hisobotni faylga yozadi va ulashish oynasini ochadi. */
@@ -113,8 +116,13 @@ class ReportsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val debts: DebtRepository,
     private val settings: SettingsRepository,
+    private val commerce: uz.qarzdaftar.pro.data.CommerceRepository,
+    private val salesDao: uz.qarzdaftar.pro.database.SalesDao,
+    private val financeDao: uz.qarzdaftar.pro.database.FinanceDao,
 ) : ViewModel() {
     val ledger = debts.ledger.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    /** Biznes hisobotlari uchun davr (kun). */
+    val days = MutableStateFlow(30)
     val kind = MutableStateFlow(ReportKind.DEBTORS)
     val debtorFilter = MutableStateFlow(DebtorFilter.ALL)
     val months = MutableStateFlow(12)
@@ -128,6 +136,19 @@ class ReportsViewModel @Inject constructor(
             ReportKind.DEBTORS -> Reports.debtors(l, debtorFilter.value, shop)
             ReportKind.DEBTS -> Reports.allDebts(l, period.value.takeIf { it > 0 }?.let { Dates.today().minusDays(it.toLong()) }, shop)
             ReportKind.MONTHLY -> Reports.monthly(l, months.value, shop)
+            else -> {
+                val to = Dates.today()
+                val from = to.minusDays((days.value - 1).toLong())
+                when (kind.value) {
+                    ReportKind.SALES -> uz.qarzdaftar.pro.domain.BusinessReports.sales(commerce.saleSummaries.first(), from, to, shop)
+                    ReportKind.PRODUCTS -> uz.qarzdaftar.pro.domain.BusinessReports.products(commerce.saleSummaries.first(), from, to, shop)
+                    ReportKind.PNL -> uz.qarzdaftar.pro.domain.BusinessReports.profitLoss(
+                        salesDao.observeSales().first(), salesDao.observeReturns().first(), financeDao.observeEntries().first(), from, to, shop,
+                    )
+                    ReportKind.STOCK -> uz.qarzdaftar.pro.domain.BusinessReports.stock(commerce.products.first().map { it.product }, shop)
+                    else -> uz.qarzdaftar.pro.domain.BusinessReports.cash(financeDao.observeEntries().first(), from, to, shop)
+                }
+            }
         }
     }
 
@@ -145,11 +166,12 @@ fun ReportsScreen(onBack: () -> Unit) {
     val filter by vm.debtorFilter.collectAsStateWithLifecycle()
     val months by vm.months.collectAsStateWithLifecycle()
     val period by vm.period.collectAsStateWithLifecycle()
+    val days by vm.days.collectAsStateWithLifecycle()
     val snackbar = LocalSnackbar.current
     var preview by remember { mutableStateOf<Report?>(null) }
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { vm.events.collect { snackbar.showSnackbar(it) } }
-    LaunchedEffect(l, kind, filter, months, period, tick) { l?.let { preview = vm.build(it) } }
+    LaunchedEffect(l, kind, filter, months, period, days, tick) { l?.let { preview = vm.build(it) } }
 
     ScreenScaffold("Hisobotlar", onBack = onBack) { padding ->
         ScreenBox {
@@ -168,6 +190,10 @@ fun ReportsScreen(onBack: () -> Unit) {
                                 FilterChip(period == d, { vm.period.value = d }, label = { Text(label) })
                             }
                             ReportKind.MONTHLY -> listOf(3, 6, 12, 24).forEach { m -> FilterChip(months == m, { vm.months.value = m }, label = { Text("$m oy") }) }
+                            ReportKind.STOCK -> Text("Hozirgi holat", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            else -> listOf(1 to "Bugun", 7 to "7 kun", 30 to "30 kun", 90 to "3 oy", 365 to "1 yil").forEach { (d, label) ->
+                                FilterChip(days == d, { vm.days.value = d }, label = { Text(label) })
+                            }
                         }
                     }
                 }

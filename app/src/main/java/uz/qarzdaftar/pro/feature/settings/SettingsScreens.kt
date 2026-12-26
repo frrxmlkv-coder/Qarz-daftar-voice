@@ -24,6 +24,10 @@ import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.History
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -120,7 +124,7 @@ class SettingsViewModel @Inject constructor(
         speaker.say("Assalomu alaykum! Alisherga ellik ming so'm qarz yozildi. Jami qarzi ikki yuz ming so'm.", voice, rate, pitch)
 
     val settings = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
-    val auditLog = audit.recent().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val auditLog = audit.all().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     fun setTheme(t: ThemeMode) = viewModelScope.launch { repo.setTheme(t) }
     fun setVoiceReply(v: Boolean) = viewModelScope.launch { repo.setVoiceReply(v) }
     fun setVoiceLanguage(v: String) = viewModelScope.launch { repo.setVoiceLanguage(v) }
@@ -155,6 +159,7 @@ fun MoreScreen(nav: NavHostController) {
         Triple(Icons.Default.Backup, "Zaxira nusxasi va tiklash", Routes.BACKUP) to Perm.BACKUP,
         Triple(Icons.Default.Security, "Xavfsizlik (PIN, barmoq izi)", Routes.SECURITY) to Perm.SECURITY,
         Triple(Icons.Default.History, "Audit jurnali", Routes.AUDIT) to Perm.AUDIT,
+        Triple(Icons.Default.FactCheck, "Ma'lumotlarni tekshirish", Routes.SYSTEM_CHECK) to Perm.AUDIT,
         Triple(Icons.Default.Settings, "Sozlamalar (dizayn, til, ovoz)", Routes.SETTINGS) to Perm.SETTINGS,
         Triple(Icons.Default.Info, "Ilova haqida", Routes.ABOUT) to null,
     )
@@ -287,15 +292,58 @@ fun SettingsScreen(onBack: () -> Unit) {
 fun AuditScreen(onBack: () -> Unit) {
     val vm: SettingsViewModel = hiltViewModel()
     val log by vm.auditLog.collectAsStateWithLifecycle()
-    ScreenScaffold("Audit jurnali", onBack = onBack) { padding ->
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val snackbar = LocalSnackbar.current
+    var type by remember { mutableStateOf<String?>(null) }
+    var actor by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    val types = remember(log) { log.map { it.entityType }.distinct() }
+    val actors = remember(log) { log.map { it.actor.ifBlank { "Egasi" } }.distinct() }
+    val shown = log.filter { a ->
+        (type == null || a.entityType == type) && (actor == null || a.actor.ifBlank { "Egasi" } == actor) &&
+            (query.isBlank() || a.details.contains(query.trim(), ignoreCase = true))
+    }
+    fun export(format: uz.qarzdaftar.pro.feature.reports.ExportFormat) = scope.launch {
+        val f = listOfNotNull(type?.let { entityLabel(it) }, actor, query.trim().ifBlank { null }).joinToString(", ")
+        runCatching {
+            uz.qarzdaftar.pro.feature.reports.ReportExporter.export(
+                context, uz.qarzdaftar.pro.domain.BusinessReports.audit(shown, ::entityLabel, vm.settings.value.shopName, f), format,
+            )
+        }.onFailure { snackbar.showSnackbar("Hisobot yaratilmadi: ${it.message}") }
+    }
+    ScreenScaffold("Audit jurnali", onBack = onBack, actions = {
+        androidx.compose.material3.IconButton(onClick = { export(uz.qarzdaftar.pro.feature.reports.ExportFormat.XLSX) }) {
+            Icon(Icons.Default.TableChart, "Excel")
+        }
+        androidx.compose.material3.IconButton(onClick = { export(uz.qarzdaftar.pro.feature.reports.ExportFormat.PDF) }) {
+            Icon(Icons.Default.PictureAsPdf, "PDF")
+        }
+    }) { padding ->
         ScreenBox {
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp)) {
                 item {
                     Text("Barcha yaratish, o'zgartirish, bekor qilish va tiklash amallari. Jurnal tahrirlanmaydi.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
                 }
-                if (log.isEmpty()) item { Text("Hozircha yozuv yo'q") }
-                items(log, key = { it.id }) { a ->
+                item {
+                    OutlinedTextField(query, { query = it }, label = { Text("Qidirish") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+                item {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        androidx.compose.material3.FilterChip(type == null, { type = null }, label = { Text("Hammasi") })
+                        types.forEach { t -> androidx.compose.material3.FilterChip(type == t, { type = if (type == t) null else t }, label = { Text(entityLabel(t)) }) }
+                    }
+                }
+                if (actors.size > 1) item {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        androidx.compose.material3.FilterChip(actor == null, { actor = null }, label = { Text("Hamma xodim") })
+                        actors.forEach { a -> androidx.compose.material3.FilterChip(actor == a, { actor = if (actor == a) null else a }, label = { Text(a) }) }
+                    }
+                }
+                item { Text("${shown.size} ta yozuv", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp)) }
+                if (shown.isEmpty()) item { Text("Hozircha yozuv yo'q") }
+                items(shown.take(500), key = { it.id }) { a ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Text(a.details)
                         Text("${Dates.formatDayTime(a.createdAt)} · ${entityLabel(a.entityType)} #${a.entityId} · ${a.action}" +
@@ -304,12 +352,13 @@ fun AuditScreen(onBack: () -> Unit) {
                     }
                     HorizontalDivider()
                 }
+                if (shown.size > 500) item { Text("Ekranda 500 tasi ko'rsatildi — hammasi Excel/PDF'da", fontSize = 12.sp) }
             }
         }
     }
 }
 
-private fun entityLabel(t: String) = when (t) {
+internal fun entityLabel(t: String) = when (t) {
     AuditLogger.CUSTOMER -> "Mijoz"
     AuditLogger.DEBT -> "Qarz"
     AuditLogger.PAYMENT -> "To'lov"
