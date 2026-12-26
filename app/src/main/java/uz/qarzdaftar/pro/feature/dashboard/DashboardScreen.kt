@@ -99,7 +99,8 @@ fun DashboardScreen(nav: NavHostController) {
             ) {
                 item { HeaderCard(s) }
                 // Zaxira eslatmasi: ma'lumot bor, lekin 7 kundan beri (yoki hech qachon) zaxira olinmagan
-                val needBackup = !s.loading && (!s.isEmpty || s.productCount > 0) && (s.backupAgeDays == null || s.backupAgeDays >= 7)
+                val backupAge = s.backupAgeDays
+                val needBackup = !s.loading && (!s.isEmpty || s.productCount > 0) && (backupAge == null || backupAge >= 7)
                 if (needBackup && uz.qarzdaftar.pro.domain.Session.can(uz.qarzdaftar.pro.domain.model.Perm.BACKUP)) item {
                     androidx.compose.material3.Card(
                         Modifier.fillMaxWidth().clickable { nav.navigate(Routes.BACKUP) },
@@ -109,8 +110,8 @@ fun DashboardScreen(nav: NavHostController) {
                             Icon(Icons.Default.Backup, null, tint = AppColors.finance.warning)
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                if (s.backupAgeDays == null) "Zaxira nusxa hali olinmagan. Telefon yo'qolsa, ma'lumot ham yo'qoladi — hozir saqlang."
-                                else "Oxirgi zaxira nusxa ${s.backupAgeDays} kun oldin olingan. Yangisini saqlang.",
+                                if (backupAge == null) "Zaxira nusxa hali olinmagan. Telefon yo'qolsa, ma'lumot ham yo'qoladi — hozir saqlang."
+                                else "Oxirgi zaxira nusxa $backupAge kun oldin olingan. Yangisini saqlang.",
                                 fontSize = 13.sp, modifier = Modifier.weight(1f),
                             )
                         }
