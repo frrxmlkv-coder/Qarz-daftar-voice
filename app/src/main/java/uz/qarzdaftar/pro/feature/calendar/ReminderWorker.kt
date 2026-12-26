@@ -38,6 +38,7 @@ class ReminderWorker @AssistedInject constructor(
     private val debts: DebtRepository,
     private val settings: SettingsRepository,
     private val sms: uz.qarzdaftar.pro.data.SmsRepository,
+    private val commerce: uz.qarzdaftar.pro.data.CommerceRepository,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -47,6 +48,7 @@ class ReminderWorker @AssistedInject constructor(
             ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return Result.success()
 
+        runCatching { lowStockNotice() }
         val ledger = debts.ledger.first()
         val overdue = ledger.debts.filter { it.status == DebtStatus.OVERDUE }
         val soon = ledger.debts.filter { it.status == DebtStatus.DUE_SOON }
@@ -77,6 +79,32 @@ class ReminderWorker @AssistedInject constructor(
             .build()
         runCatching { NotificationManagerCompat.from(applicationContext).notify(1001, n) }
         return Result.success()
+    }
+
+    /** Kam qolgan yoki tugagan tovarlar haqida alohida eslatma (mahsulot bo'lsa). */
+    private suspend fun lowStockNotice() {
+        val low = commerce.products.first().filter { !it.product.archived && (it.lowStock || it.product.stockMilli <= 0) }
+            .sortedBy { it.product.stockMilli }
+        if (low.isEmpty()) return
+        val lines = low.take(6).map { r ->
+            "📦 ${r.product.name}: " + if (r.product.stockMilli <= 0) uz.qarzdaftar.pro.design.tr("tugagan")
+            else uz.qarzdaftar.pro.domain.SaleMath.formatQty(r.product.stockMilli, r.product.unit)
+        }
+        val pi = PendingIntent.getActivity(
+            applicationContext, 1,
+            Intent(applicationContext, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, "inventory")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(applicationContext, QarzApp.CHANNEL_REMINDERS)
+            .setSmallIcon(R.drawable.ic_stat_notify)
+            .setContentTitle(uz.qarzdaftar.pro.design.tr("Kam qolgan tovarlar: {}").replace("{}", low.size.toString()))
+            .setContentText(lines.first())
+            .setStyle(NotificationCompat.InboxStyle().also { st -> lines.forEach { st.addLine(it) } })
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(applicationContext).notify(1002, n) }
     }
 
     /**

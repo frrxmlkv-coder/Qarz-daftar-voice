@@ -118,6 +118,8 @@ fun VoiceSheetHost(vm: VoiceViewModel, nav: NavHostController) {
                     onText = { vm.submitText(it) },
                 )
                 is VoiceUi.Confirm -> ConfirmView(s, vm)
+                is VoiceUi.ConfirmSale -> ConfirmSaleView(s, vm)
+                is VoiceUi.ConfirmExpense -> ConfirmExpenseView(s, vm)
                 is VoiceUi.Answer -> AnswerView(s, onOpen = { r -> vm.dismiss(); nav.navigate(r) }, onClose = { vm.dismiss() }, onAgain = { vm.startListening() })
                 is VoiceUi.Done -> DoneView(s, onOpen = { r -> vm.dismiss(); nav.navigate(r) }, onClose = { vm.dismiss() }, onAgain = { vm.startListening() })
                 VoiceUi.Hidden -> Unit
@@ -138,7 +140,7 @@ private fun ListeningView(s: VoiceUi.Listening, onStop: () -> Unit) {
         ) { Icon(Icons.Default.Mic, "To'xtatish", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(44.dp)) }
         Spacer(Modifier.height(18.dp))
         Text(
-            s.partial.ifEmpty { "Masalan: «Alisherga 50 ming qarz yoz», «Akmal 100 ming to'ladi», «Aliyevning qarzi qancha?»" },
+            s.partial.ifEmpty { "Masalan: «Alisherga 50 ming qarz yoz», «Akmal 100 ming to'ladi», «2 ta kola sotildi», «kola qancha qoldi?»" },
             textAlign = TextAlign.Center,
             color = if (s.partial.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             fontSize = if (s.partial.isEmpty()) 14.sp else 18.sp,
@@ -299,3 +301,119 @@ private fun DoneView(s: VoiceUi.Done, onOpen: (String) -> Unit, onClose: () -> U
     }
 }
 
+
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ConfirmSaleView(s: VoiceUi.ConfirmSale, vm: VoiceViewModel) {
+    val d = s.draft
+    val fin = AppColors.finance
+    Text("Savdoni tasdiqlang", style = MaterialTheme.typography.titleLarge)
+    Text("«${d.command.rawText}»", fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(10.dp))
+    if (d.candidates.size > 1) {
+        Text("Qaysi mahsulot?", fontWeight = FontWeight.SemiBold)
+        d.candidates.take(6).forEach { p ->
+            Row(
+                Modifier.fillMaxWidth().clickable {
+                    vm.updateSale { it.copy(product = p, priceText = if (it.command.unitPrice == null) Money.format(p.salePrice, false) else it.priceText) }
+                }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.RadioButton(selected = d.product?.id == p.id, onClick = {
+                    vm.updateSale { it.copy(product = p, priceText = if (it.command.unitPrice == null) Money.format(p.salePrice, false) else it.priceText) }
+                })
+                Column(Modifier.weight(1f)) {
+                    Text(p.name, fontWeight = FontWeight.SemiBold)
+                    Text("${Money.format(p.salePrice)} · omborda ${uz.qarzdaftar.pro.domain.SaleMath.formatQty(p.stockMilli, p.unit)}",
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        HorizontalDivider()
+    } else if (d.product != null) {
+        Text(d.product.name, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        Text("Omborda: ${uz.qarzdaftar.pro.domain.SaleMath.formatQty(d.product.stockMilli, d.product.unit)}", fontSize = 12.sp,
+            color = if ((d.qtyMilli ?: 0) > d.product.stockMilli) fin.negative else MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        OutlinedTextField(d.freeName, { v -> vm.updateSale { it.copy(freeName = v) } }, label = { Text("Tovar (ro'yxatda yo'q)") },
+            singleLine = true, modifier = Modifier.fillMaxWidth())
+    }
+    Spacer(Modifier.height(6.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(d.qtyText, { v -> vm.updateSale { it.copy(qtyText = v) } }, label = { Text("Miqdor (${d.unit.label})") },
+            singleLine = true, modifier = Modifier.weight(1f),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+        AmountField(d.priceText, { v -> vm.updateSale { it.copy(priceText = v) } }, label = "Narx", modifier = Modifier.weight(1f))
+    }
+    Text("Jami: ${d.total?.let { Money.format(it) } ?: "—"}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Spacer(Modifier.height(6.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(uz.qarzdaftar.pro.voice.VoicePay.CASH to "Naqd", uz.qarzdaftar.pro.voice.VoicePay.CARD to "Karta", uz.qarzdaftar.pro.voice.VoicePay.DEBT to "Nasiya").forEach { (m, label) ->
+            FilterChip(selected = d.mode == m, onClick = { vm.updateSale { it.copy(mode = m) } }, label = { Text(label) })
+        }
+    }
+    if (d.mode == uz.qarzdaftar.pro.voice.VoicePay.DEBT) {
+        if (d.customerCandidates.size > 1) {
+            Text("Qaysi mijoz?", fontWeight = FontWeight.SemiBold)
+            d.customerCandidates.forEach { c ->
+                Row(Modifier.fillMaxWidth().clickable { vm.updateSale { it.copy(customerId = c.customer.id, customerText = c.customer.name) } }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.RadioButton(selected = d.customerId == c.customer.id,
+                        onClick = { vm.updateSale { it.copy(customerId = c.customer.id, customerText = c.customer.name) } })
+                    Text(c.customer.name)
+                }
+            }
+        } else {
+            OutlinedTextField(d.customerText, { v -> vm.updateSale { it.copy(customerText = v, customerId = null, customerCandidates = emptyList()) } },
+                label = { Text("Mijoz") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                supportingText = { Text(if (d.customerId != null) "Mavjud mijoz" else if (d.customerText.isNotBlank()) "Yangi mijoz qo'shiladi" else "") })
+        }
+    }
+    s.error?.let {
+        Spacer(Modifier.height(8.dp))
+        Text(it, color = fin.negative, fontWeight = FontWeight.SemiBold)
+    }
+    Spacer(Modifier.height(14.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { vm.dismiss() }, modifier = Modifier.weight(1f)) { Text("Bekor") }
+        OutlinedButton(onClick = { vm.startListening() }, modifier = Modifier.weight(1f)) { Text("Qayta aytish") }
+        Button(onClick = { vm.confirmSale() }, enabled = !s.saving, modifier = Modifier.weight(1f)) {
+            if (s.saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Sotish")
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ConfirmExpenseView(s: VoiceUi.ConfirmExpense, vm: VoiceViewModel) {
+    val d = s.draft
+    Text("Xarajatni tasdiqlang", style = MaterialTheme.typography.titleLarge)
+    Text("«${d.command.rawText}»", fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(10.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        uz.qarzdaftar.pro.domain.model.CashCategory.entries.filter { it.manualOut }.forEach { c ->
+            FilterChip(selected = d.category == c, onClick = { vm.updateExpense { it.copy(category = c) } }, label = { Text(c.label) })
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        uz.qarzdaftar.pro.domain.model.CashAccount.entries.forEach { a ->
+            FilterChip(selected = d.account == a, onClick = { vm.updateExpense { it.copy(account = a) } }, label = { Text(a.label) })
+        }
+    }
+    AmountField(d.amountText, { v -> vm.updateExpense { it.copy(amountText = v) } })
+    Spacer(Modifier.height(6.dp))
+    DateField("Sana", d.date, { v -> if (v != null) vm.updateExpense { it.copy(date = v) } })
+    s.error?.let {
+        Spacer(Modifier.height(8.dp))
+        Text(it, color = AppColors.finance.negative, fontWeight = FontWeight.SemiBold)
+    }
+    Spacer(Modifier.height(14.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { vm.dismiss() }, modifier = Modifier.weight(1f)) { Text("Bekor") }
+        OutlinedButton(onClick = { vm.startListening() }, modifier = Modifier.weight(1f)) { Text("Qayta aytish") }
+        Button(onClick = { vm.confirmExpense() }, enabled = !s.saving, modifier = Modifier.weight(1f)) {
+            if (s.saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Saqlash")
+        }
+    }
+}

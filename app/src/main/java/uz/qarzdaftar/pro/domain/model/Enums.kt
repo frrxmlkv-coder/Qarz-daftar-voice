@@ -28,4 +28,5 @@ enum class SmsType(val label: String) {
     OVERDUE("Muddat o'tganda"),
     PAYMENT_RECEIVED("To'lovdan keyin"),
     DEBT_CLOSED("Qarz yopilganda"),
+    SALE_DEBT("Nasiya savdodan keyin"),
 }

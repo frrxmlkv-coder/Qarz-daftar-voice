@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -214,10 +215,47 @@ class SalesHistoryViewModel @Inject constructor(commerce: CommerceRepository) : 
 class SaleDetailViewModel @Inject constructor(
     handle: SavedStateHandle,
     commerce: CommerceRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val returnItem: ReturnSaleItemUseCase,
+    private val sms: uz.qarzdaftar.pro.data.SmsRepository,
+    private val debts: uz.qarzdaftar.pro.data.DebtRepository,
+    private val customers: uz.qarzdaftar.pro.data.CustomerRepository,
 ) : ViewModel() {
     val id: Long = checkNotNull(handle.get<Long>("id"))
+    val justCreated: Boolean = handle.get<Boolean>("new") ?: false
+    private val _sms = MutableStateFlow<uz.qarzdaftar.pro.data.SmsDraft?>(null)
+    val smsDraft: StateFlow<uz.qarzdaftar.pro.data.SmsDraft?> = _sms
+    private var autoOffered = false
+
+    /**
+     * Nasiya savdo haqida SMS: xarid summasi, mijozning umumiy qarzi va muddat.
+     * [auto] – yangi savdodan keyin: telefon bo'lmasa yoki mijoz SMSni o'chirgan bo'lsa jim o'tadi.
+     */
+    fun prepareSms(auto: Boolean = false) = viewModelScope.launch {
+        if (auto) { if (autoOffered) return@launch; autoOffered = true }
+        val s = summary.value ?: summary.first { it != null }!!
+        val cid = s.sale.customerId ?: run { if (!auto) _events.emit("Bu savdoda mijoz yo'q"); return@launch }
+        val c = customers.get(cid) ?: return@launch
+        if (c.phone.isBlank()) { if (!auto) _events.emit("Mijozning telefon raqami kiritilmagan"); return@launch }
+        if (auto && (!c.smsEnabled || s.sale.debtAmount <= 0)) return@launch
+        val l = debts.ledger.first()
+        val receivable = l.customers.firstOrNull { it.customer.id == cid }?.receivable ?: 0
+        val due = s.sale.debtId?.let { did -> l.debts.firstOrNull { it.debt.id == did } }?.let { it.nextDue ?: it.debt.dueDate }
+        _sms.value = sms.prepare(
+            uz.qarzdaftar.pro.domain.model.SmsType.SALE_DEBT, cid, s.sale.debtId, c.phone, c.name,
+            if (s.sale.debtAmount > 0) s.sale.debtAmount else s.netTotal, receivable, due, settings.current().shopName,
+        )
+    }
+
+    fun smsSent(body: String) = viewModelScope.launch { _sms.value?.let { sms.logSent(it, body) }; _sms.value = null }
+    fun smsSendDirect(body: String) = viewModelScope.launch {
+        val d = _sms.value ?: return@launch
+        _sms.value = null
+        sms.sendDirect(d, body)
+            .onSuccess { parts -> _events.emit("SMS yuborildi" + if (parts > 1) " ($parts qism)" else "") }
+            .onFailure { _events.emit("SMS yuborilmadi: ${it.message}") }
+    }
+    fun dismissSms() { _sms.value = null }
     val summary: StateFlow<SaleSummary?> = commerce.saleSummaries.map { l -> l.firstOrNull { it.sale.id == id } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val shopName = settings.settings.map { it.shopName }.stateIn(viewModelScope, SharingStarted.Eagerly, "")

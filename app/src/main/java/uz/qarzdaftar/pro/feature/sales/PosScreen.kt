@@ -107,7 +107,7 @@ fun PosScreen(nav: NavHostController) {
     var unknownCode by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { vm.events.collect { snackbar.showSnackbar(it) } }
-    LaunchedEffect(Unit) { vm.done.collect { id -> showCart = false; nav.navigate(Routes.sale(id)) } }
+    LaunchedEffect(Unit) { vm.done.collect { id -> showCart = false; nav.navigate(Routes.saleCreated(id)) } }
 
     val scan: () -> Unit = {
         scope.launch {

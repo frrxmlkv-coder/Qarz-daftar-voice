@@ -27,6 +27,8 @@ import uz.qarzdaftar.pro.domain.usecase.NewDebt
 import uz.qarzdaftar.pro.domain.usecase.PayCustomerDebtsUseCase
 import uz.qarzdaftar.pro.domain.usecase.SaveCustomerUseCase
 import uz.qarzdaftar.pro.navigation.Routes
+import uz.qarzdaftar.pro.domain.Session
+import uz.qarzdaftar.pro.domain.model.Perm
 import uz.qarzdaftar.pro.voice.SpeechEngine
 import uz.qarzdaftar.pro.voice.SpeechEvent
 import uz.qarzdaftar.pro.voice.Speaker
@@ -59,6 +61,8 @@ sealed interface VoiceUi {
     data class Listening(val partial: String = "", val level: Float = 0f) : VoiceUi
     data class Failed(val message: String, val offerSystem: Boolean) : VoiceUi
     data class Confirm(val draft: VoiceDraft, val error: String? = null, val saving: Boolean = false) : VoiceUi
+    data class ConfirmSale(val draft: SaleDraft, val error: String? = null, val saving: Boolean = false) : VoiceUi
+    data class ConfirmExpense(val draft: ExpenseDraft, val error: String? = null, val saving: Boolean = false) : VoiceUi
     data class Answer(val heard: String, val title: String, val lines: List<AnswerLine>, val route: String?, val routeLabel: String?) : VoiceUi
     data class Done(val message: String, val route: String?) : VoiceUi
 }
@@ -66,6 +70,7 @@ sealed interface VoiceUi {
 private val HINT_WORDS = listOf(
     "qarz", "qarz yoz", "to'ladi", "qaytardi", "berdi", "oldim", "ming", "million", "so'm", "yarim", "nasiya",
     "qancha qarzi", "eng ko'p qarzdor", "muddati o'tgan", "ertaga", "kunga", "haftaga", "oyga",
+    "sotildi", "dona", "kilo", "nasiyaga", "kartaga", "qancha qoldi", "omborda", "tugadi", "bugungi savdo", "foyda", "xarajat", "ijara", "maosh",
 )
 
 @HiltViewModel
@@ -78,6 +83,8 @@ class VoiceViewModel @Inject constructor(
     private val createDebt: CreateDebtUseCase,
     private val payDebts: PayCustomerDebtsUseCase,
     private val saveCustomer: SaveCustomerUseCase,
+    private val biz: BusinessVoice,
+    private val commerce: uz.qarzdaftar.pro.data.CommerceRepository,
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow<VoiceUi>(VoiceUi.Hidden)
@@ -143,7 +150,8 @@ class VoiceViewModel @Inject constructor(
             .filter { !it.customer.archived }
             .map { it.customer.name }
             .flatMap { full -> listOf(full) + full.split(" ").filter { it.length >= 3 } }
-        return (names + HINT_WORDS).distinct()
+        val products = runCatching { commerce.products.first().hintNames() }.getOrDefault(emptyList())
+        return (names.take(50) + products.take(30) + HINT_WORDS).distinct()
     }
 
     /** Google oynasidan natija keldi. Ilova ichidagi tanish ishlamagan bo'lsa – keyingi safar ham shu yo'l. */
@@ -269,20 +277,103 @@ class VoiceViewModel @Inject constructor(
                 say(if (list.isEmpty()) "Muddati o'tgan qarz yo'q" else "${list.size} ta muddati o'tgan qarz")
             }
 
-            VoiceIntent.SALE, VoiceIntent.PROFIT, VoiceIntent.EXPENSE -> {
-                _ui.value = VoiceUi.Failed(
-                    "«$heard» — bu ilova faqat qarz daftari. Masalan: «Alisherga 50 ming qarz yoz» yoki «Akmal 100 ming to'ladi».",
-                    offerSystem = false,
-                )
-                voiceLog.log(heard, cmd.intent.name, "qarzga oid emas")
+            VoiceIntent.SALE -> {
+                if (!denied(heard, Perm.SELL)) {
+                    val (draft, hint) = biz.saleDraft(cmd, l)
+                    _ui.value = VoiceUi.ConfirmSale(draft, hint)
+                    if (hint != null) say(hint)
+                    voiceLog.log(heard, cmd.intent.name, "tasdiqlash kutilmoqda")
+                }
             }
 
+            VoiceIntent.EXPENSE -> {
+                if (!denied(heard, Perm.FINANCE)) {
+                    val d = biz.expenseDraft(cmd)
+                    val hint = if (cmd.amount == null) "Summani kiriting" else null
+                    _ui.value = VoiceUi.ConfirmExpense(d, hint)
+                    voiceLog.log(heard, cmd.intent.name, "tasdiqlash kutilmoqda")
+                }
+            }
+
+            VoiceIntent.STOCK_QUERY -> {
+                if (!denied(heard, Perm.SELL)) {
+                    val r = biz.stock(cmd)
+                    when {
+                        r != null -> reply(heard, r)
+                        // Mahsulot topilmasa – balki mijoz qarzi so'ralgandir ("Akmalning qancha qoldi")
+                        cmd.productName != null && VoiceParser.matchCustomers(cmd.productName, l.customers) { it.customer.name }.isNotEmpty() ->
+                            handle(cmd.copy(intent = VoiceIntent.QUERY_BALANCE, name = cmd.productName), l)
+                        else -> {
+                            answer(heard, "Mahsulot topilmadi", listOf(AnswerLine("«${cmd.productName ?: "?"}»", "ro'yxatda yo'q")), Routes.PRODUCTS, "Mahsulotlar")
+                            say("Bunday mahsulot topilmadi")
+                        }
+                    }
+                }
+            }
+
+            VoiceIntent.LOW_STOCK -> if (!denied(heard, Perm.SELL)) reply(heard, biz.lowStock())
+            VoiceIntent.SALES_REPORT -> if (!denied(heard, Perm.REPORTS)) reply(heard, biz.salesReport(cmd))
+            VoiceIntent.PROFIT -> if (!denied(heard, Perm.REPORTS)) reply(heard, biz.profit(cmd))
+
             VoiceIntent.UNKNOWN -> {
-                _ui.value = VoiceUi.Failed("«$heard» — buyruq tushunilmadi. Masalan: «Alisherga 50 ming qarz yoz».", offerSystem = false)
+                _ui.value = VoiceUi.Failed("«$heard» — buyruq tushunilmadi. Masalan: «Alisherga 50 ming qarz yoz», «2 ta kola sotildi», «kola qancha qoldi», «bugungi savdo qancha».", offerSystem = false)
                 voiceLog.log(heard, cmd.intent.name, "tushunilmadi")
                 say("Buyruq tushunilmadi")
             }
         }
+    }
+
+    /** Ruxsat bo'lmasa tushuntiradi va true qaytaradi. */
+    private suspend fun denied(heard: String, perm: Perm): Boolean {
+        if (Session.can(perm)) return false
+        _ui.value = VoiceUi.Failed("«$heard» — ruxsat yo'q: ${perm.label}. Egasi yoki menejer bajaradi.", offerSystem = false)
+        voiceLog.log(heard, "DENIED", perm.name)
+        return true
+    }
+
+    private suspend fun reply(heard: String, r: VoiceReply) {
+        answer(heard, r.title, r.lines, r.route, r.routeLabel)
+        say(r.speech)
+    }
+
+    fun updateSale(transform: (SaleDraft) -> SaleDraft) {
+        val c = _ui.value as? VoiceUi.ConfirmSale ?: return
+        _ui.value = c.copy(draft = transform(c.draft), error = null)
+    }
+
+    fun updateExpense(transform: (ExpenseDraft) -> ExpenseDraft) {
+        val c = _ui.value as? VoiceUi.ConfirmExpense ?: return
+        _ui.value = c.copy(draft = transform(c.draft), error = null)
+    }
+
+    fun confirmSale() {
+        val c = _ui.value as? VoiceUi.ConfirmSale ?: return
+        if (c.saving) return
+        if (c.draft.candidates.size > 1 && c.draft.product == null) { _ui.value = c.copy(error = "Mahsulotni tanlang"); return }
+        _ui.value = c.copy(saving = true, error = null)
+        viewModelScope.launch {
+            runCatching { biz.confirmSale(c.draft, ledger.value) }
+                .onSuccess { (msg, route) -> finish(c.draft.command, msg, route) }
+                .onFailure { _ui.value = c.copy(saving = false, error = it.message ?: "Xatolik") }
+        }
+    }
+
+    fun confirmExpense() {
+        val c = _ui.value as? VoiceUi.ConfirmExpense ?: return
+        if (c.saving) return
+        _ui.value = c.copy(saving = true, error = null)
+        viewModelScope.launch {
+            runCatching { biz.confirmExpense(c.draft) }
+                .onSuccess { (msg, route) -> finish(c.draft.command, msg, route) }
+                .onFailure { _ui.value = c.copy(saving = false, error = it.message ?: "Xatolik") }
+        }
+    }
+
+    private suspend fun finish(cmd: VoiceCommand, msg: String, route: String) {
+        recentlyExecuted[VoiceParser.key(cmd.rawText)] = Dates.now()
+        voiceLog.log(cmd.rawText, cmd.intent.name, msg)
+        _ui.value = VoiceUi.Done(msg, route)
+        say(msg)
     }
 
     private suspend fun answer(heard: String, title: String, lines: List<AnswerLine>, route: String?, label: String?) {

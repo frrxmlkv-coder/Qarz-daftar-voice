@@ -88,6 +88,7 @@ class SmsRepository @Inject constructor(
             SmsType.OVERDUE to "Assalomu alaykum, [ism]. [qoldiq] so'm qarzingizning to'lov muddati ([sana]) o'tib ketdi. Iltimos, to'lab qo'ying. [dokon]",
             SmsType.PAYMENT_RECEIVED to "Assalomu alaykum, [ism]. [summa] so'm to'lovingiz qabul qilindi. Qolgan qarz: [qoldiq] so'm. [dokon]",
             SmsType.DEBT_CLOSED to "Assalomu alaykum, [ism]. Qarzingiz to'liq yopildi. Rahmat! [dokon]",
+            SmsType.SALE_DEBT to "Assalomu alaykum, [ism]. Nasiyaga xarid: [summa] so'm. Umumiy qarzingiz: [qoldiq] so'm. To'lov muddati: [sana]. [dokon]",
         )
 
         val DEFAULTS_RU = mapOf(
@@ -96,6 +97,7 @@ class SmsRepository @Inject constructor(
             SmsType.OVERDUE to "Здравствуйте, [ism]. Срок оплаты долга [qoldiq] сум ([sana]) истёк. Пожалуйста, оплатите. [dokon]",
             SmsType.PAYMENT_RECEIVED to "Здравствуйте, [ism]. Ваш платёж [summa] сум принят. Остаток долга: [qoldiq] сум. [dokon]",
             SmsType.DEBT_CLOSED to "Здравствуйте, [ism]. Ваш долг полностью погашен. Спасибо! [dokon]",
+            SmsType.SALE_DEBT to "Здравствуйте, [ism]. Покупка в долг: [summa] сум. Общий долг: [qoldiq] сум. Срок оплаты: [sana]. [dokon]",
         )
 
         fun render(template: String, name: String, amount: Long, remaining: Long, dueDate: Long?, shop: String): String =

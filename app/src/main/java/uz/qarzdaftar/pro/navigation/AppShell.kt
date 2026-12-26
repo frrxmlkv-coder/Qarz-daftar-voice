@@ -115,6 +115,8 @@ object Routes {
     const val CRM = "crm"
     const val SALES = "sales"
     fun sale(id: Long) = "sale/$id"
+    /** Yangi savdodan keyin: nasiya bo'lsa SMS taklif qilinadi. */
+    fun saleCreated(id: Long) = "sale/$id?new=true"
     const val PRODUCTS = "products"
     const val INVENTORY = "inventory"
     fun product(id: Long) = "product/$id"
@@ -147,6 +149,7 @@ fun AppShell(openRequest: String?, onOpenHandled: () -> Unit) {
 
     LaunchedEffect(openRequest) {
         if (openRequest == "calendar") { navigateTop(nav, Routes.CALENDAR); onOpenHandled() }
+        if (openRequest == "inventory") { nav.navigate(Routes.INVENTORY); onOpenHandled() }
     }
 
     val showMic = route != Routes.VOICE && route != Routes.CALCULATOR && route != Routes.SCAN && !route.startsWith("customer_edit") && !route.startsWith("debt_new")
@@ -262,7 +265,13 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.CRM) { Guard(nav, Perm.REPORTS) { uz.qarzdaftar.pro.feature.crm.CrmScreen(nav) } }
         composable(Routes.PNL) { Guard(nav, Perm.REPORTS) { ProfitLossScreen(nav) } }
         composable(Routes.SALES) { Guard(nav, Perm.REPORTS) { SalesHistoryScreen(nav) } }
-        composable("sale/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { Guard(nav, Perm.REPORTS) { SaleDetailScreen(nav) } }
+        composable(
+            "sale/{id}?new={new}",
+            arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("new") { type = NavType.BoolType; defaultValue = false }),
+        ) { entry ->
+            // Yangi savdo chekini sotuvchi ham ko'radi (SMS yuborish uchun); tarixdan ochish – hisobot huquqi bilan
+            if (entry.arguments?.getBoolean("new") == true) SaleDetailScreen(nav) else Guard(nav, Perm.REPORTS) { SaleDetailScreen(nav) }
+        }
         composable(Routes.PRODUCTS) { Guard(nav, Perm.PRODUCTS) { ProductsScreen(nav) } }
         composable(Routes.INVENTORY) { Guard(nav, Perm.PRODUCTS) { InventoryScreen(nav) } }
         composable("product/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { Guard(nav, Perm.PRODUCTS) { ProductDetailScreen(nav) } }

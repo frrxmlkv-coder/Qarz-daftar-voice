@@ -1052,3 +1052,45 @@ Oxirgi xarid	Последняя покупка
 Sotuvchilar bo'yicha	По продавцам
 Sotuvchi: {}	Продавец: {}
 Kassa	Касса
+Savdo hisoboti	Отчёт о продажах
+Ombor qoldig'i	Остаток на складе
+Kam qolgan tovarlar	Заканчивающиеся товары
+Qaysi mahsulot? {} ta mos keldi.	Какой товар? Подходят: {}.
+«{}» mahsulotlar ro'yxatida yo'q. Narxini kiriting yoki ro'yxatdan tanlang.	«{}» нет в списке товаров. Введите цену или выберите из списка.
+Nima sotilganini va narxini ayting yoki kiriting.	Скажите или введите, что продано и по какой цене.
+Omborda faqat {} bor.	На складе только {}.
+Qaysi mijozga nasiya? Ro'yxatdan tanlang.	Какому клиенту в долг? Выберите из списка.
+Nasiya uchun mijozni kiriting.	Укажите клиента для продажи в долг.
+Narxni kiriting	Введите цену
+Nasiya uchun mijozni kiriting	Укажите клиента для продажи в долг
+Sotildi: {} {} — {} ({}).{}	Продано: {} {} — {} ({}).{}
+Xarajat yozildi: {} — {} ({})	Расход записан: {} — {} ({})
+Omborni ochish	Открыть склад
+Hammasi yetarli	Всего достаточно
+Kam qolgan tovar yo'q	Заканчивающихся товаров нет
+{} ta tovar kam qoldi: {}	Заканчиваются {} товаров: {}
+Foyda (taxminiy)	Прибыль (примерно)
+{}: savdo	{}: продажи
+Bu davrda savdo yo'q	За этот период продаж нет
+Savdo {}, {} ta chek, foyda {}	Продажи {}, чеков {}, прибыль {}
+Savdo (qaytarishsiz)	Продажи (без возвратов)
+{}: foyda	{}: прибыль
+Sof foyda {}	Чистая прибыль {}
+«{}» — ruxsat yo'q: {}. Egasi yoki menejer bajaradi.	«{}» — нет доступа: {}. Это делает владелец или менеджер.
+ro'yxatda yo'q	нет в списке
+Bunday mahsulot topilmadi	Такой товар не найден
+Mahsulotni tanlang	Выберите товар
+«{}» — buyruq tushunilmadi. Masalan: «Alisherga 50 ming qarz yoz», «2 ta kola sotildi», «kola qancha qoldi», «bugungi savdo qancha».	«{}» — команда не понята. Например: «Запиши Алишеру долг 50 тысяч», «Продано 2 колы», «Сколько осталось колы», «Сколько продаж сегодня».
+Masalan: «Alisherga 50 ming qarz yoz», «Akmal 100 ming to'ladi», «2 ta kola sotildi», «kola qancha qoldi?»	Например: «Запиши Алишеру долг 50 тысяч», «Акмал заплатил 100 тысяч», «Продано 2 колы», «Сколько осталось колы?»
+Savdoni tasdiqlang	Подтвердите продажу
+Qaysi mahsulot?	Какой товар?
+{} · omborda {}	{} · на складе {}
+Omborda: {}	На складе: {}
+Tovar (ro'yxatda yo'q)	Товар (нет в списке)
+Miqdor ({})	Количество ({})
+Sotish	Продать
+Xarajatni tasdiqlang	Подтвердите расход
+Nasiya savdodan keyin	После продажи в долг
+Bu savdoda mijoz yo'q	В этой продаже нет клиента
+tugagan	закончился
+Kam qolgan tovarlar: {}	Заканчиваются товары: {}

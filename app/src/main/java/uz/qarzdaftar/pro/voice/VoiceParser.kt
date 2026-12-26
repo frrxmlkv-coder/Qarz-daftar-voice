@@ -2,6 +2,7 @@ package uz.qarzdaftar.pro.voice
 
 import java.time.LocalDate
 import kotlin.math.roundToLong
+import uz.qarzdaftar.pro.domain.model.CashCategory as CC
 
 enum class VoiceIntent(val label: String) {
     DEBT_GIVEN("Qarz berish"),
@@ -15,6 +16,9 @@ enum class VoiceIntent(val label: String) {
     EXPENSE("Xarajat"),
     SALE("Savdo"),
     PROFIT("Foyda"),
+    SALES_REPORT("Savdo hisoboti"),
+    STOCK_QUERY("Ombor qoldig'i"),
+    LOW_STOCK("Kam qolgan tovarlar"),
     UNKNOWN("Tushunilmadi"),
 }
 
@@ -35,9 +39,17 @@ data class VoiceCommand(
     val qtyMilli: Long? = null,
     val productName: String? = null,
     val unitPrice: Long? = null,
+    /** SALE uchun: "nasiyaga", "kartaga" deyilgan bo'lsa. null – naqd. */
+    val payMode: VoicePay? = null,
+    /** EXPENSE uchun: aytilgan so'zdan aniqlangan tur. */
+    val expenseCategory: uz.qarzdaftar.pro.domain.model.CashCategory? = null,
+    /** Hisobot buyruqlari uchun: necha kunlik (1 – bir kun, 7 – hafta, 30 – oy). */
+    val periodDays: Int? = null,
 ) {
     val isMoneyOperation get() = intent in setOf(VoiceIntent.DEBT_GIVEN, VoiceIntent.DEBT_TAKEN, VoiceIntent.PAYMENT_RECEIVED, VoiceIntent.PAYMENT_MADE)
 }
+
+enum class VoicePay { CASH, CARD, DEBT }
 
 /**
  * O'zbekcha (lotin/kirill) va asosiy ruscha ovozli buyruqlar tahlilchisi.
@@ -215,7 +227,7 @@ object VoiceParser {
 
         for ((i, k) in keys.withIndex()) {
             when {
-                k == "kecha" || k == "vchera" -> { date = today.minusDays(1); used += i; offset = offset ?: -1 }
+                k == "kecha" || k == "kechagi" || k == "kechadagi" || k == "vchera" || k == "vcherashn" -> { date = today.minusDays(1); used += i; offset = offset ?: -1 }
                 k.startsWith("bugun") || k == "segodnya" -> { offset = offset ?: 0; used += i }
                 k.startsWith("ertaga") || k.startsWith("ertang") || k == "zavtra" -> { due = today.plusDays(1); offset = 1; used += i }
                 k.startsWith("indinga") || k == "poslezavtra" -> { due = today.plusDays(2); offset = 2; used += i }
@@ -261,11 +273,24 @@ object VoiceParser {
     internal fun detectIntent(tokens: List<String>, hasAmount: Boolean): VoiceIntent {
         val t = tokens
 
-        // Hali qo'llab-quvvatlanmaydigan bo'limlar (keyingi bosqich): xarajat, savdo, foyda
-        if (t.anyK { it.startsWith("xarajat") || it.startsWith("harajat") || it.startsWith("rasxod") }) return VoiceIntent.EXPENSE
-        if (t.anyK { it.startsWith("savdo") || it.startsWith("sotil") || it.startsWith("sotdim") || it.startsWith("prodal") || it.startsWith("prodaj") })
-            return VoiceIntent.SALE
-        if (t.anyK { it.startsWith("foyda") || it.startsWith("pribil") }) return VoiceIntent.PROFIT
+        // Biznes buyruqlari: xarajat, foyda, savdo, ombor
+        if (t.anyK { it.startsWith("foyda") || it.startsWith("pribil") || it.startsWith("zarar") }) return VoiceIntent.PROFIT
+        if (t.anyK { it.startsWith("xarajat") || it.startsWith("harajat") || it.startsWith("rasxod") })
+            return if (hasAmount) VoiceIntent.EXPENSE else VoiceIntent.PROFIT
+        val saleVerb = t.anyK { it.startsWith("sotil") || it.startsWith("sotdi") || it.startsWith("sotib berdim") || it.startsWith("prodal") || it.startsWith("prodaj") }
+        if (saleVerb) return VoiceIntent.SALE
+        if (t.anyK { it.startsWith("savdo") || it.startsWith("tushum") || it.startsWith("vyruchk") })
+            return if (hasAmount && t.anyK { it.startsWith("qildim") || it.startsWith("boldi") || it == "yoz" || it.startsWith("savdoga") }) VoiceIntent.SALE
+            else if (hasAmount && !t.anyK { it == "qancha" || it == "necha" || it.startsWith("hisob") || it.startsWith("korsat") }) VoiceIntent.SALE
+            else VoiceIntent.SALES_REPORT
+        val debtWords = t.anyK { it.startsWith("qarz") || it.startsWith("dolg") || it.startsWith("nasiya") || it.startsWith("tola") }
+        if (!debtWords) {
+            val lowWords = t.anyK { it.startsWith("tugadi") || it.startsWith("tugagan") || it.startsWith("tugayap") || it.startsWith("zakonch") || it.startsWith("zakanch") } ||
+                (t.anyK { it == "kam" } && t.anyK { it.startsWith("qol") || it.startsWith("tovar") || it.startsWith("mahsulot") })
+            if (lowWords) return VoiceIntent.LOW_STOCK
+            if (t.anyK { it == "qoldi" || it.startsWith("qolgan") || it.startsWith("ombor") || it.startsWith("ostat") || it.startsWith("ostal") || it == "zapas" })
+                return VoiceIntent.STOCK_QUERY
+        }
 
         val show = t.anyK { it.startsWith("korsat") || it.startsWith("royxat") || it.startsWith("pokaj") || it == "kimlar" || it.startsWith("kerak") }
         if (!hasAmount) {
@@ -315,7 +340,7 @@ object VoiceParser {
     private val stopWords = setOf(
         "som", "sum", "somlik", "somga", "somni", "pul", "puli", "pulini", "pulni", "qarz", "qarzi", "qarzini", "qarzidan",
         "qarzga", "qarzim", "qarzimni", "qarzdor", "qarzdorlar", "nasiya", "nasiyaga", "yoz", "yozib", "yozing", "yozgin",
-        "qoy", "qoying", "menga", "men", "bugun", "bugungi", "kecha", "ertaga", "indinga", "iltimos", "endi", "yana", "hozir",
+        "qoy", "qoying", "menga", "men", "bugun", "bugungi", "kecha", "kechagi", "ertaga", "indinga", "iltimos", "endi", "yana", "hozir",
         "qancha", "necha", "bor", "bormi", "edi", "ekan", "dan", "ga", "va", "ham", "uchun", "mijoz", "mijozga", "mijozni",
         "mijozlarni", "mijozi", "qoldiq", "qoldigi", "balans", "korsat", "korsating", "uning", "ning", "eng", "kop", "kerak",
         "muddati", "muddat", "muddatga", "haftaga", "oyga", "kunga", "oy", "kun", "hafta", "oxirigacha", "gacha",
@@ -443,8 +468,27 @@ object VoiceParser {
         )
         val name = if (needsName) findKnownName(tokens, knownNames) ?: extractName(tokens, excluded) else null
 
+        if (intent == VoiceIntent.STOCK_QUERY || intent == VoiceIntent.LOW_STOCK) {
+            return VoiceCommand(intent, null, null, null, null, null, null, text.trim(),
+                productName = if (intent == VoiceIntent.STOCK_QUERY) stockProduct(tokens) else null)
+        }
+        if (intent == VoiceIntent.SALES_REPORT || intent == VoiceIntent.PROFIT) {
+            return VoiceCommand(intent, null, null, dates.date, null, null, null, text.trim(), periodDays = periodDays(tokens))
+        }
+        if (intent == VoiceIntent.EXPENSE) {
+            return VoiceCommand(intent, null, amountSpan?.value, dates.date, null, null, null, text.trim(), expenseCategory = expenseCategory(tokens))
+        }
+
         if (intent == VoiceIntent.SALE) {
-            val sale = parseSale(tokens)
+            val keys = tokens.map { it.replace("'", "") }
+            val payMode = when {
+                keys.any { it.startsWith("nasiya") || it == "qarzga" || it == "qarzaga" || it == "dolg" } -> VoicePay.DEBT
+                keys.any { it.startsWith("karta") || it.startsWith("plastik") || it.startsWith("terminal") || it.startsWith("perechisl") } -> VoicePay.CARD
+                else -> null
+            }
+            val buyer = findKnownName(tokens, knownNames)
+            val buyerKey = buyer?.let { looseKey(it).split(" ").first() }
+            val sale = parseSale(tokens) { tok -> buyerKey != null && looseKey(tok).startsWith(buyerKey) }
             val amount = amountSpan?.value
             val unitPrice = sale.unitPrice ?: if (amount != null && sale.qtyMilli != null && sale.qtyMilli > 0) amount * 1000 / sale.qtyMilli else null
             val total = when {
@@ -452,8 +496,9 @@ object VoiceParser {
                 else -> amount
             }
             return VoiceCommand(
-                intent = intent, name = null, amount = total, date = dates.date, dueDate = null, count = null, dayOffset = null,
+                intent = intent, amount = total, date = dates.date, dueDate = null, count = null, dayOffset = null,
                 rawText = text.trim(), qtyMilli = sale.qtyMilli, productName = sale.product, unitPrice = unitPrice,
+                payMode = payMode, name = buyer,
             )
         }
 
@@ -482,7 +527,7 @@ object VoiceParser {
     internal data class SaleInfo(val qtyMilli: Long?, val product: String?, val unitPrice: Long?)
 
     /** "10 dona non sotildi, bittasi 5 ming so'm" -> (10 000, "Non", 5 000) */
-    internal fun parseSale(tokens: List<String>): SaleInfo {
+    internal fun parseSale(tokens: List<String>, skip: (String) -> Boolean = { false }): SaleInfo {
         val keys = tokens.map { it.replace("'", "") }
         val spans = numberSpans(tokens)
         var qty: Long? = null
@@ -493,14 +538,14 @@ object VoiceParser {
             if (qtyUnits.any { next == it || next.startsWith(it) && next.length - it.length <= 3 }) {
                 qty = sp.value * 1000; qtySpan = sp
                 val cand = tokens.getOrNull(sp.end + 1)
-                if (cand != null && saleWordOk(cand)) product = cand
+                if (cand != null && saleWordOk(cand) && !skip(cand) && !payWord(cand)) product = cand
                 break
             }
         }
         val qs = qtySpan
         if (product == null) {
             product = tokens.withIndex().firstOrNull { (i, t) ->
-                (qs == null || i !in qs.start..qs.end) && saleWordOk(t)
+                (qs == null || i !in qs.start..qs.end) && saleWordOk(t) && !skip(t) && !payWord(t)
             }?.value
         }
         var unitPrice: Long? = null
@@ -517,6 +562,56 @@ object VoiceParser {
             w.replaceFirstChar { it.uppercaseChar() }
         }
         return SaleInfo(qty, cleaned, unitPrice)
+    }
+
+    private fun payWord(t: String): Boolean {
+        val k = t.replace("'", "")
+        return k.startsWith("nasiya") || k.startsWith("karta") || k.startsWith("plastik") || k.startsWith("naqd") || k == "qarzga" ||
+            k.startsWith("terminal") || k == "bugun" || k == "kecha"
+    }
+
+    private val stockNoise = setOf(
+        "qancha", "necha", "nechta", "bor", "bormi", "qoldi", "qolgan", "qolganini", "qolgani", "omborda", "ombor", "omborimizda", "skladda",
+        "yana", "hali", "ta", "dona", "kg", "kilo", "litr", "skolko", "ostalos", "ostatok", "ostalsya", "ostalas", "zapas", "na", "sklade", "u", "nas",
+        "mahsulot", "tovar", "dan", "ning", "bizda", "menda",
+    )
+
+    /** "Kola qancha qoldi" -> "Kola"; "omborda shakar necha kilo bor" -> "Shakar". */
+    internal fun stockProduct(tokens: List<String>): String? {
+        val words = tokens.filter { t ->
+            val k = t.replace("'", "")
+            !isNum(t) && t.any { it.isLetter() } && k !in stockNoise && !k.startsWith("ombor") && !k.startsWith("qold") && !k.startsWith("ostat")
+        }.map { w ->
+            var x = w
+            for (suf in listOf("dan", "ning", "ni", "lar")) if (x.endsWith(suf) && x.length - suf.length >= 3) { x = x.dropLast(suf.length); break }
+            x
+        }
+        return words.take(3).joinToString(" ").ifBlank { null }?.let { titleCase(it) }
+    }
+
+    /** Hisobot davri: "hafta" – 7 kun, "oy" – 30 kun, aks holda bir kun. */
+    internal fun periodDays(tokens: List<String>): Int {
+        val k = tokens.map { it.replace("'", "") }
+        return when {
+            k.any { it.startsWith("hafta") || it.startsWith("nedel") } -> 7
+            k.any { it == "oy" || it == "oylik" || it == "oyda" || it == "oydagi" || it.startsWith("mesya") } -> 30
+            else -> 1
+        }
+    }
+
+    /** Xarajat turi aytilgan so'zdan. */
+    internal fun expenseCategory(tokens: List<String>): uz.qarzdaftar.pro.domain.model.CashCategory {
+        val k = tokens.map { it.replace("'", "") }
+        fun has(vararg p: String) = k.any { w -> p.any { w.startsWith(it) } }
+        return when {
+            has("ijara", "arend") -> CC.RENT
+            has("maosh", "oylik", "zarplat", "ishhaqi") || (has("ish") && has("haqi")) -> CC.SALARY
+            has("svet", "gaz", "suv", "kommunal", "elektr", "tok") -> CC.UTILITIES
+            has("benzin", "transport", "taksi", "yolkira", "dostavk", "yetkaz") -> CC.TRANSPORT
+            has("soliq", "nalog") -> CC.TAX
+            has("tovar", "mol", "zakup", "xarid") -> CC.GOODS
+            else -> CC.OTHER_EXPENSE
+        }
     }
 
     /** Bir nechta tanib olish variantidan eng to'liqini tanlaydi. */

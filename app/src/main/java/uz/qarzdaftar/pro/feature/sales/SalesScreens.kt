@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -152,12 +153,17 @@ fun SaleDetailScreen(nav: NavHostController) {
     val fin = AppColors.finance
     var returning by remember { mutableStateOf<SaleItemEntity?>(null) }
     LaunchedEffect(Unit) { vm.events.collect { snackbar.showSnackbar(it) } }
+    val smsDraft by vm.smsDraft.collectAsStateWithLifecycle()
+    // Yangi nasiya savdodan keyin SMS darhol taklif qilinadi
+    LaunchedEffect(s?.sale?.id) { if (vm.justCreated && s != null) vm.prepareSms(auto = true) }
+    val canReturn = uz.qarzdaftar.pro.domain.Session.can(uz.qarzdaftar.pro.domain.model.Perm.RETURN)
 
     val sum = s
     ScreenScaffold(
         sum?.let { "Chek №${it.sale.receiptNo}" } ?: "Chek",
         onBack = { nav.popBackStack() },
         actions = {
+            if (sum?.sale?.customerId != null) IconButton(onClick = { vm.prepareSms() }) { Icon(Icons.Default.Sms, "SMS") }
             if (sum != null) IconButton(onClick = {
                 runCatching { ReceiptPdf.share(context, ReceiptPdf.create(context, sum, shop)) }
             }) { Icon(Icons.Default.PictureAsPdf, "PDF ulashish") }
@@ -184,7 +190,7 @@ fun SaleDetailScreen(nav: NavHostController) {
                                             fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Text(Money.format(i.lineTotal, false), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
-                                    if (i.returnedMilli < i.qtyMilli) IconButton(onClick = { returning = i }) { Icon(Icons.Default.Undo, "Qaytarish") }
+                                    if (canReturn && i.returnedMilli < i.qtyMilli) IconButton(onClick = { returning = i }) { Icon(Icons.Default.Undo, "Qaytarish") }
                                 }
                             }
                             HorizontalDivider(); Spacer(Modifier.height(6.dp))
@@ -253,4 +259,5 @@ fun SaleDetailScreen(nav: NavHostController) {
             dismissButton = { TextButton(onClick = { returning = null }) { Text("Bekor") } },
         )
     }
+    smsDraft?.let { d -> uz.qarzdaftar.pro.feature.sms.SmsDraftDialog(d, onSent = { vm.smsSent(it) }, onDismiss = { vm.dismissSms() }, onSendDirect = { vm.smsSendDirect(it) }) }
 }
