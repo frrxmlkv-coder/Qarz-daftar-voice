@@ -53,6 +53,7 @@ class VoiceSaleDbTest {
         val save = SaveProductUseCase(db, audit)
         cola = save(ProductEntity(name = "Coca-Cola 1.5L", unit = ProductUnit.DONA, costPrice = 9_000, salePrice = 12_000), 10_000, "p1").getOrThrow()
         save(ProductEntity(name = "Non", unit = ProductUnit.DONA, costPrice = 3_000, salePrice = 4_000), 50_000, "p2").getOrThrow()
+        Unit
     }
 
     @After fun tearDown() { Session.reset(); db.close() }
