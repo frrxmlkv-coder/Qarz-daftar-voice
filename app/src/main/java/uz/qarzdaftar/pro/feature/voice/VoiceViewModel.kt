@@ -341,6 +341,13 @@ class VoiceViewModel @Inject constructor(
         _ui.value = c.copy(draft = transform(c.draft), error = null)
     }
 
+    /** Bitta tovar qatorini o'zgartirish. */
+    fun updateLine(index: Int, transform: (DraftLine) -> DraftLine) = updateSale { d ->
+        d.copy(lines = d.lines.mapIndexed { i, l -> if (i == index) transform(l) else l })
+    }
+
+    fun removeLine(index: Int) = updateSale { d -> if (d.lines.size > 1) d.copy(lines = d.lines.filterIndexed { i, _ -> i != index }) else d }
+
     fun updateExpense(transform: (ExpenseDraft) -> ExpenseDraft) {
         val c = _ui.value as? VoiceUi.ConfirmExpense ?: return
         _ui.value = c.copy(draft = transform(c.draft), error = null)
@@ -349,7 +356,7 @@ class VoiceViewModel @Inject constructor(
     fun confirmSale() {
         val c = _ui.value as? VoiceUi.ConfirmSale ?: return
         if (c.saving) return
-        if (c.draft.candidates.size > 1 && c.draft.product == null) { _ui.value = c.copy(error = "Mahsulotni tanlang"); return }
+        if (c.draft.lines.any { it.needsChoice }) { _ui.value = c.copy(error = "Mahsulotni tanlang"); return }
         _ui.value = c.copy(saving = true, error = null)
         viewModelScope.launch {
             runCatching { biz.confirmSale(c.draft, ledger.value) }

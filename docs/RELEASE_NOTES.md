@@ -1,3 +1,9 @@
+## Qarz Daftar Pro 3.1.0
+
+**Yangi (3.1)**
+- Bir buyruqda bir nechta tovar: «2 ta kola va 3 ta non sotildi»
+- «Xarajat» so'zisiz xarajat: «ijaraga 2 million to'ladim», «svet uchun 120 ming berdim»
+
 ## Qarz Daftar Pro 3.0.1
 
 Qarz daftaridan to'liq do'kon tizimiga: savdo, ombor, kassa, xodimlar va hisobotlar.
@@ -17,7 +23,7 @@ Qarz daftaridan to'liq do'kon tizimiga: savdo, ombor, kassa, xodimlar va hisobot
 - Nasiya savdodan keyin SMS
 
 **O'rnatish**
-- Telefonga: `QarzDaftarPro-v3.0.1.apk` (SIM-kartadan SMS bilan)
+- Telefonga: `QarzDaftarPro-v3.1.0.apk` (SIM-kartadan SMS bilan)
 - Google Play uchun: `...-GooglePlay.aab`
 
 Eski versiyadan yangilashda barcha ma'lumotlar saqlanadi (baza avtomatik yangilanadi). Avval zaxira nusxa olish tavsiya etiladi.

@@ -118,4 +118,16 @@ class VoiceSaleDbTest {
         assertEquals("Sof foyda", pr.lines.last().title)
         assertTrue(pr.lines.last().value.contains("2 000 000"))
     }
+
+    @Test fun severalProductsSoldInOneCheck() = runBlocking {
+        val (draft, hint) = biz.saleDraft(cmd("2 ta kola va 3 ta non sotildi"), empty)
+        assertNull(hint)
+        assertEquals(2, draft.lines.size)
+        assertEquals(36_000L, draft.total) // 2×12 000 + 3×4 000
+        biz.confirmSale(draft, empty)
+        val sale = db.sales().allSales().single()
+        assertEquals(2, db.sales().items(sale.id).size)
+        assertEquals(8_000L, db.catalog().product(cola)!!.stockMilli)
+        assertEquals(36_000L, db.finance().balance("CASH"))
+    }
 }

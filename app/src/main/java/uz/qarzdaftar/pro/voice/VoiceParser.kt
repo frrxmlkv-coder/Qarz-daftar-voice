@@ -45,11 +45,16 @@ data class VoiceCommand(
     val expenseCategory: uz.qarzdaftar.pro.domain.model.CashCategory? = null,
     /** Hisobot buyruqlari uchun: necha kunlik (1 – bir kun, 7 – hafta, 30 – oy). */
     val periodDays: Int? = null,
+    /** SALE: bir buyruqda bir nechta tovar ("2 ta kola va 3 ta non"). Bitta bo'lsa – bo'sh. */
+    val items: List<SpokenItem> = emptyList(),
 ) {
     val isMoneyOperation get() = intent in setOf(VoiceIntent.DEBT_GIVEN, VoiceIntent.DEBT_TAKEN, VoiceIntent.PAYMENT_RECEIVED, VoiceIntent.PAYMENT_MADE)
 }
 
 enum class VoicePay { CASH, CARD, DEBT }
+
+/** Savdo buyrug'idagi bitta tovar: miqdor (milli), nom, dona narxi. */
+data class SpokenItem(val qtyMilli: Long?, val product: String?, val unitPrice: Long?)
 
 /**
  * O'zbekcha (lotin/kirill) va asosiy ruscha ovozli buyruqlar tahlilchisi.
@@ -270,6 +275,8 @@ object VoiceParser {
 
     private fun List<String>.anyK(pred: (String) -> Boolean) = any { pred(it.replace("'", "")) }
 
+    private val expenseTriggers = listOf("ijara", "arend", "maosh", "zarplat", "ishhaqi", "svet", "elektr", "kommunal", "soliq", "nalog", "benzin", "taksi")
+
     internal fun detectIntent(tokens: List<String>, hasAmount: Boolean): VoiceIntent {
         val t = tokens
 
@@ -283,6 +290,10 @@ object VoiceParser {
             return if (hasAmount && t.anyK { it.startsWith("qildim") || it.startsWith("boldi") || it == "yoz" || it.startsWith("savdoga") }) VoiceIntent.SALE
             else if (hasAmount && !t.anyK { it == "qancha" || it == "necha" || it.startsWith("hisob") || it.startsWith("korsat") }) VoiceIntent.SALE
             else VoiceIntent.SALES_REPORT
+        // "Ijaraga 2 million to'ladim", "svet uchun 120 ming berdim" – "xarajat" so'zisiz ham xarajat
+        if (hasAmount && !t.anyK { it.startsWith("qarz") || it.startsWith("dolg") || it.startsWith("nasiya") } &&
+            t.anyK { k -> expenseTriggers.any { k.startsWith(it) } || k == "gaz" || k == "gazga" || k == "suvga" })
+            return VoiceIntent.EXPENSE
         val debtWords = t.anyK { it.startsWith("qarz") || it.startsWith("dolg") || it.startsWith("nasiya") || it.startsWith("tola") }
         if (!debtWords) {
             val lowWords = t.anyK { it.startsWith("tugadi") || it.startsWith("tugagan") || it.startsWith("tugayap") || it.startsWith("zakonch") || it.startsWith("zakanch") } ||
@@ -488,7 +499,11 @@ object VoiceParser {
             }
             val buyer = findKnownName(tokens, knownNames)
             val buyerKey = buyer?.let { looseKey(it).split(" ").first() }
-            val sale = parseSale(tokens) { tok -> buyerKey != null && looseKey(tok).startsWith(buyerKey) }
+            val skipBuyer: (String) -> Boolean = { tok -> buyerKey != null && looseKey(tok).startsWith(buyerKey) }
+            val sale = parseSale(tokens, skipBuyer)
+            // "2 ta kola va 3 ta non", "1 kilo shakar hamda 2 litr sut" – bir nechta tovar
+            val items = saleSegments(tokens).map { parseSale(it, skipBuyer) }.filter { it.product != null }
+                .takeIf { it.size >= 2 }?.map { SpokenItem(it.qtyMilli, it.product, it.unitPrice) }.orEmpty()
             val amount = amountSpan?.value
             val unitPrice = sale.unitPrice ?: if (amount != null && sale.qtyMilli != null && sale.qtyMilli > 0) amount * 1000 / sale.qtyMilli else null
             val total = when {
@@ -498,7 +513,7 @@ object VoiceParser {
             return VoiceCommand(
                 intent = intent, amount = total, date = dates.date, dueDate = null, count = null, dayOffset = null,
                 rawText = text.trim(), qtyMilli = sale.qtyMilli, productName = sale.product, unitPrice = unitPrice,
-                payMode = payMode, name = buyer,
+                payMode = payMode, name = buyer, items = items,
             )
         }
 
@@ -562,6 +577,16 @@ object VoiceParser {
             w.replaceFirstChar { it.uppercaseChar() }
         }
         return SaleInfo(qty, cleaned, unitPrice)
+    }
+
+    private val connectors = setOf("va", "hamda", "yana", "и", "i", "плюс", "plyus")
+
+    /** Savdo gapini bog'lovchilar bo'yicha bo'laklarga ajratadi; har bo'lakda son bo'lishi kerak. */
+    internal fun saleSegments(tokens: List<String>): List<List<String>> {
+        val parts = mutableListOf(mutableListOf<String>())
+        tokens.forEach { t -> if (t.replace("'", "") in connectors) parts += mutableListOf<String>() else parts.last() += t }
+        val withNumbers = parts.filter { it.isNotEmpty() && numberSpans(it).isNotEmpty() }
+        return if (withNumbers.size >= 2 && withNumbers.size == parts.count { it.isNotEmpty() }) withNumbers else emptyList()
     }
 
     private fun payWord(t: String): Boolean {

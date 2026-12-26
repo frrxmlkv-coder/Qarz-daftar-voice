@@ -15,8 +15,8 @@ android {
         applicationId = "uz.qarzdaftar.pro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "3.0.1"
+        versionCode = 14
+        versionName = "3.1.0"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

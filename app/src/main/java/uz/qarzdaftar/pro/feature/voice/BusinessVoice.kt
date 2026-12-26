@@ -30,25 +30,38 @@ import uz.qarzdaftar.pro.voice.VoicePay
 import uz.qarzdaftar.pro.voice.VoiceParser
 import javax.inject.Inject
 
-/** Ovoz bilan savdo: tasdiqlash oynasidagi ma'lumotlar. */
-data class SaleDraft(
-    val command: VoiceCommand,
+/** Tasdiqlash oynasidagi bitta tovar qatori. */
+data class DraftLine(
+    val spoken: String?,
     val candidates: List<ProductEntity>,
     val product: ProductEntity?,
     /** Ro'yxatda yo'q tovar nomi (erkin savdo). */
     val freeName: String,
     val qtyText: String,
     val priceText: String,
+    /** Narx gapda aytilgan bo'lsa – mahsulot tanlanganda almashtirilmaydi. */
+    val spokenPrice: Boolean = false,
+) {
+    val unit get() = product?.unit ?: ProductUnit.DONA
+    val qtyMilli get() = SaleMath.parseQty(qtyText, unit)
+    val price get() = Money.parse(priceText)
+    val total get() = qtyMilli?.let { q -> price?.let { SaleMath.lineTotal(it, q) } }
+    val needsChoice get() = product == null && candidates.size > 1
+}
+
+/** Ovoz bilan savdo: tasdiqlash oynasidagi ma'lumotlar (bir yoki bir nechta tovar). */
+data class SaleDraft(
+    val command: VoiceCommand,
+    val lines: List<DraftLine>,
     val mode: VoicePay,
     val customerText: String,
     val customerCandidates: List<CustomerSummary>,
     val customerId: Long?,
     val requestId: String,
 ) {
-    val unit get() = product?.unit ?: ProductUnit.DONA
-    val qtyMilli get() = SaleMath.parseQty(qtyText, unit)
-    val price get() = Money.parse(priceText)
-    val total get() = qtyMilli?.let { q -> price?.let { SaleMath.lineTotal(it, q) } }
+    /** Bitta qator bo'lsa – uning mahsuloti (qisqa yo'l). */
+    val product get() = lines.singleOrNull()?.product
+    val total: Long? get() = lines.map { it.total }.takeIf { l -> l.all { it != null } }?.sumOf { it!! }
 }
 
 data class ExpenseDraft(
@@ -78,29 +91,45 @@ class BusinessVoice @Inject constructor(
 
     // ---------- Savdo ----------
 
-    suspend fun saleDraft(cmd: VoiceCommand, ledger: Ledger): Pair<SaleDraft, String?> {
-        val cands = matchProducts(cmd.productName, activeProducts())
+    private fun line(spoken: String?, qtyMilli: Long?, unitPrice: Long?, amount: Long?, products: List<ProductEntity>): DraftLine {
+        val cands = matchProducts(spoken, products)
         val product = cands.singleOrNull()
-        val price = cmd.unitPrice ?: product?.salePrice ?: if (cmd.qtyMilli == null) cmd.amount else null
-        val qty = cmd.qtyMilli ?: when {
-            product != null && cmd.amount != null && product.salePrice > 0 && cmd.unitPrice == null ->
-                (cmd.amount * 1000 / product.salePrice).takeIf { it > 0 && cmd.amount * 1000 % product.salePrice == 0L }
+        val price = unitPrice ?: product?.salePrice ?: if (qtyMilli == null) amount else null
+        val qty = qtyMilli ?: when {
+            product != null && amount != null && product.salePrice > 0 && unitPrice == null ->
+                (amount * 1000 / product.salePrice).takeIf { it > 0 && amount * 1000 % product.salePrice == 0L }
             else -> null
         } ?: 1000
+        return DraftLine(
+            spoken = spoken, candidates = cands, product = product,
+            freeName = if (product == null && cands.isEmpty()) spoken.orEmpty() else "",
+            qtyText = SaleMath.formatQty(qty), priceText = price?.let { Money.format(it, false) }.orEmpty(),
+            spokenPrice = unitPrice != null,
+        )
+    }
+
+    suspend fun saleDraft(cmd: VoiceCommand, ledger: Ledger): Pair<SaleDraft, String?> {
+        val products = activeProducts()
+        val lines = if (cmd.items.size >= 2) cmd.items.map { line(it.product, it.qtyMilli, it.unitPrice, null, products) }
+        else listOf(line(cmd.productName, cmd.qtyMilli, cmd.unitPrice, cmd.amount, products))
         val buyers = if (cmd.name != null) VoiceParser.matchCustomers(cmd.name, ledger.customers.filter { !it.customer.archived }) { it.customer.name } else emptyList()
         val draft = SaleDraft(
-            command = cmd, candidates = cands, product = product,
-            freeName = if (product == null && cands.isEmpty()) cmd.productName.orEmpty() else "",
-            qtyText = SaleMath.formatQty(qty), priceText = price?.let { Money.format(it, false) }.orEmpty(),
+            command = cmd, lines = lines,
             mode = cmd.payMode ?: VoicePay.CASH,
             customerText = buyers.singleOrNull()?.customer?.name ?: cmd.name.orEmpty(),
             customerCandidates = buyers, customerId = buyers.singleOrNull()?.customer?.id, requestId = newRequestId(),
         )
+        // Bir mahsulot bir necha qatorda bo'lsa – ombor jami bo'yicha tekshiriladi
+        val short = lines.filter { it.product != null }.groupBy { it.product!!.id }.entries.firstOrNull { (_, l) ->
+            l.sumOf { it.qtyMilli ?: 0 } > l.first().product!!.stockMilli
+        }?.value?.first()?.product
         val hint = when {
-            cands.size > 1 -> "Qaysi mahsulot? ${cands.size} ta mos keldi."
-            product == null && cmd.productName != null && cmd.amount == null -> "«${cmd.productName}» mahsulotlar ro'yxatida yo'q. Narxini kiriting yoki ro'yxatdan tanlang."
-            product == null && cmd.productName == null && cmd.amount == null -> "Nima sotilganini va narxini ayting yoki kiriting."
-            product != null && qty > product.stockMilli -> "Omborda faqat ${SaleMath.formatQty(product.stockMilli, product.unit)} bor."
+            lines.any { it.needsChoice } -> "Qaysi mahsulot? Ro'yxatdan tanlang."
+            lines.size == 1 && lines[0].product == null && cmd.productName != null && lines[0].price == null ->
+                "«${cmd.productName}» mahsulotlar ro'yxatida yo'q. Narxini kiriting yoki ro'yxatdan tanlang."
+            lines.size == 1 && lines[0].product == null && cmd.productName == null && lines[0].price == null -> "Nima sotilganini va narxini ayting yoki kiriting."
+            lines.any { it.product == null && it.price == null } -> "Ba'zi tovarlar ro'yxatda yo'q — narxini kiriting."
+            short != null -> "Omborda faqat ${SaleMath.formatQty(short.stockMilli, short.unit)} ${short.name} bor."
             draft.mode == VoicePay.DEBT && draft.customerId == null && buyers.size > 1 -> "Qaysi mijozga nasiya? Ro'yxatdan tanlang."
             draft.mode == VoicePay.DEBT && draft.customerText.isBlank() -> "Nasiya uchun mijozni kiriting."
             else -> null
@@ -110,12 +139,15 @@ class BusinessVoice @Inject constructor(
 
     /** Savdoni saqlaydi. Natija: (xabar, ochiladigan sahifa). */
     suspend fun confirmSale(d: SaleDraft, ledger: Ledger?): Pair<String, String> {
-        val qty = d.qtyMilli ?: throw ValidationException("Miqdorni kiriting")
-        val price = d.price ?: throw ValidationException("Narxni kiriting")
-        if (qty <= 0) throw ValidationException("Miqdor noldan katta bo'lishi kerak")
-        val p = d.product
-        val name = p?.name ?: d.freeName.trim().ifBlank { "Savdo" }
-        val total = SaleMath.lineTotal(price, qty)
+        if (d.lines.isEmpty()) throw ValidationException("Tovar yo'q")
+        if (d.lines.any { it.needsChoice }) throw ValidationException("Mahsulotni tanlang")
+        val cart = d.lines.map { l ->
+            val qty = l.qtyMilli ?: throw ValidationException("Miqdorni kiriting")
+            val price = l.price ?: throw ValidationException("Narxni kiriting")
+            if (qty <= 0) throw ValidationException("Miqdor noldan katta bo'lishi kerak")
+            CartLine(l.product?.id, l.product?.name ?: l.freeName.trim().ifBlank { "Savdo" }, l.unit, qty, price, l.product?.costPrice ?: 0)
+        }
+        val total = cart.sumOf { SaleMath.lineTotal(it.price, it.qtyMilli) }
         if (total <= 0) throw ValidationException("Summa noldan katta bo'lishi kerak")
         val customerId = when {
             d.customerId != null -> d.customerId
@@ -126,8 +158,7 @@ class BusinessVoice @Inject constructor(
         if (d.mode == VoicePay.DEBT && customerId == null) throw ValidationException("Nasiya uchun mijozni kiriting")
         val id = createSale(
             NewSale(
-                lines = listOf(CartLine(p?.id, name, d.unit, qty, price, p?.costPrice ?: 0)),
-                discount = 0, customerId = customerId,
+                lines = cart, discount = 0, customerId = customerId,
                 paidCash = if (d.mode == VoicePay.CASH) total else 0,
                 paidCard = if (d.mode == VoicePay.CARD) total else 0,
                 debtAmount = if (d.mode == VoicePay.DEBT) total else 0,
@@ -135,8 +166,9 @@ class BusinessVoice @Inject constructor(
             )
         ).getOrThrow()
         val how = when (d.mode) { VoicePay.CASH -> "naqd"; VoicePay.CARD -> "karta"; VoicePay.DEBT -> "nasiya" }
-        val left = p?.let { commerce.getProduct(it.id) }?.let { " Qoldiq: ${SaleMath.formatQty(it.stockMilli, it.unit)}." }.orEmpty()
-        return "Sotildi: $name ${SaleMath.formatQty(qty, d.unit)} — ${Money.format(total)} ($how).$left" to Routes.saleCreated(id)
+        val what = if (cart.size == 1) "${cart[0].name} ${SaleMath.formatQty(cart[0].qtyMilli, cart[0].unit)}" else "${cart.size} ta tovar"
+        val left = d.lines.singleOrNull()?.product?.let { commerce.getProduct(it.id) }?.let { " Qoldiq: ${SaleMath.formatQty(it.stockMilli, it.unit)}." }.orEmpty()
+        return "Sotildi: $what — ${Money.format(total)} ($how).$left" to Routes.saleCreated(id)
     }
 
     // ---------- Xarajat ----------

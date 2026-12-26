@@ -101,4 +101,29 @@ class VoiceBusinessTest {
         assertEquals(listOf("Shakar oq"), VoiceParser.matchCustomers("Shakar", items) { it.name }.map { it.name })
         assertEquals(listOf("Non"), VoiceParser.matchCustomers("Non", items) { it.name }.map { it.name })
     }
+
+    @Test fun severalProductsInOneCommand() {
+        val c = p("2 ta kola va 3 ta non sotildi")
+        assertEquals(VoiceIntent.SALE, c.intent)
+        assertEquals(listOf("Kola" to 2_000L, "Non" to 3_000L), c.items.map { it.product to it.qtyMilli })
+        val r = p("Alisherga nasiyaga 1 kilo shakar hamda 2 litr sut sotdim")
+        assertEquals(VoicePay.DEBT, r.payMode)
+        assertEquals("Alisher", r.name)
+        assertEquals(listOf("Shakar", "Sut"), r.items.map { it.product })
+        // Bitta tovar – items bo'sh, eski maydonlar ishlaydi
+        assertEquals(emptyList<Any>(), p("2 ta kola sotildi").items)
+    }
+
+    @Test fun expenseWithoutTheWordExpense() {
+        val c = p("Ijaraga 2 million to'ladim")
+        assertEquals(VoiceIntent.EXPENSE, c.intent)
+        assertEquals(CashCategory.RENT, c.expenseCategory)
+        assertEquals(2_000_000L, c.amount)
+        assertEquals(CashCategory.UTILITIES, p("svet uchun 120 ming berdim").expenseCategory)
+        assertEquals(VoiceIntent.EXPENSE, p("benzinga 80 ming").intent)
+        // Qarz so'zi bo'lsa – qarz
+        assertEquals(VoiceIntent.DEBT_GIVEN, p("Alisherga ijara uchun 500 ming qarz berdim").intent)
+        // Odamga pul berish – qarz, xarajat emas
+        assertEquals(VoiceIntent.DEBT_GIVEN, p("Kamolaga 30 ming berdim").intent)
+    }
 }

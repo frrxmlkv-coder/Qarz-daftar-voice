@@ -311,41 +311,7 @@ private fun ConfirmSaleView(s: VoiceUi.ConfirmSale, vm: VoiceViewModel) {
     Text("Savdoni tasdiqlang", style = MaterialTheme.typography.titleLarge)
     Text("«${d.command.rawText}»", fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(10.dp))
-    if (d.candidates.size > 1) {
-        Text("Qaysi mahsulot?", fontWeight = FontWeight.SemiBold)
-        d.candidates.take(6).forEach { p ->
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    vm.updateSale { it.copy(product = p, priceText = if (it.command.unitPrice == null) Money.format(p.salePrice, false) else it.priceText) }
-                }.padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                androidx.compose.material3.RadioButton(selected = d.product?.id == p.id, onClick = {
-                    vm.updateSale { it.copy(product = p, priceText = if (it.command.unitPrice == null) Money.format(p.salePrice, false) else it.priceText) }
-                })
-                Column(Modifier.weight(1f)) {
-                    Text(p.name, fontWeight = FontWeight.SemiBold)
-                    Text("${Money.format(p.salePrice)} · omborda ${uz.qarzdaftar.pro.domain.SaleMath.formatQty(p.stockMilli, p.unit)}",
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        HorizontalDivider()
-    } else if (d.product != null) {
-        Text(d.product.name, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-        Text("Omborda: ${uz.qarzdaftar.pro.domain.SaleMath.formatQty(d.product.stockMilli, d.product.unit)}", fontSize = 12.sp,
-            color = if ((d.qtyMilli ?: 0) > d.product.stockMilli) fin.negative else MaterialTheme.colorScheme.onSurfaceVariant)
-    } else {
-        OutlinedTextField(d.freeName, { v -> vm.updateSale { it.copy(freeName = v) } }, label = { Text("Tovar (ro'yxatda yo'q)") },
-            singleLine = true, modifier = Modifier.fillMaxWidth())
-    }
-    Spacer(Modifier.height(6.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(d.qtyText, { v -> vm.updateSale { it.copy(qtyText = v) } }, label = { Text("Miqdor (${d.unit.label})") },
-            singleLine = true, modifier = Modifier.weight(1f),
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
-        AmountField(d.priceText, { v -> vm.updateSale { it.copy(priceText = v) } }, label = "Narx", modifier = Modifier.weight(1f))
-    }
+    d.lines.forEachIndexed { idx, l -> DraftLineView(idx, l, d.lines.size, vm) }
     Text("Jami: ${d.total?.let { Money.format(it) } ?: "—"}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
     Spacer(Modifier.height(6.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -415,5 +381,45 @@ private fun ConfirmExpenseView(s: VoiceUi.ConfirmExpense, vm: VoiceViewModel) {
         Button(onClick = { vm.confirmExpense() }, enabled = !s.saving, modifier = Modifier.weight(1f)) {
             if (s.saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Saqlash")
         }
+    }
+}
+
+@Composable
+private fun DraftLineView(idx: Int, l: DraftLine, count: Int, vm: VoiceViewModel) {
+    val fin = AppColors.finance
+    val sm = uz.qarzdaftar.pro.domain.SaleMath
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        if (count > 1) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${idx + 1}. ${l.product?.name ?: l.spoken ?: "Tovar"}", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            TextButton(onClick = { vm.removeLine(idx) }) { Text("Olib tashlash") }
+        }
+        if (l.needsChoice || (l.candidates.size > 1 && l.product != null)) {
+            Text(if (l.product == null) "Qaysi mahsulot?" else "Mahsulot:", fontWeight = FontWeight.SemiBold)
+            l.candidates.take(6).forEach { p ->
+                val pick = { vm.updateLine(idx) { it.copy(product = p, priceText = if (it.spokenPrice) it.priceText else Money.format(p.salePrice, false)) } }
+                Row(Modifier.fillMaxWidth().clickable { pick() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.RadioButton(selected = l.product?.id == p.id, onClick = { pick() })
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, fontWeight = FontWeight.SemiBold)
+                        Text("${Money.format(p.salePrice)} · omborda ${sm.formatQty(p.stockMilli, p.unit)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        } else if (l.product != null) {
+            if (count == 1) Text(l.product.name, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+            Text("Omborda: ${sm.formatQty(l.product.stockMilli, l.product.unit)}", fontSize = 12.sp,
+                color = if ((l.qtyMilli ?: 0) > l.product.stockMilli) fin.negative else MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            OutlinedTextField(l.freeName, { v -> vm.updateLine(idx) { it.copy(freeName = v) } }, label = { Text("Tovar (ro'yxatda yo'q)") },
+                singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(l.qtyText, { v -> vm.updateLine(idx) { it.copy(qtyText = v) } }, label = { Text("Miqdor (${l.unit.label})") },
+                singleLine = true, modifier = Modifier.weight(1f),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+            AmountField(l.priceText, { v -> vm.updateLine(idx) { it.copy(priceText = v) } }, label = "Narx", modifier = Modifier.weight(1f))
+        }
+        if (count > 1) Text("= ${l.total?.let { Money.format(it) } ?: "—"}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (count > 1 && idx < count - 1) HorizontalDivider(Modifier.padding(top = 6.dp))
     }
 }
