@@ -173,5 +173,30 @@ Har bir bosqich: o'zgargan fayllar, funksiyalar, test va build natijasi, qolgan 
 - "Ijaraga 2 million to'ladim" (xarajat so'zisiz) qarz qaytarish deb tushuniladi – "xarajat" so'zi kerak.
 - Ovozni tanish Google xizmatiga bog'liq: shovqinda xato bo'lishi mumkin, shuning uchun har doim tasdiqlash oynasi chiqadi.
 
-## 7-bosqich — server va bir nechta filial ⏳
-Bulutda zaxira va sinxronlash, bir nechta telefon/filial. Server tanlovi kerak (Supabase bepul tarifi bir hafta ishlatilmasa to'xtaydi).
+## 7-bosqich — server va bir nechta filial ⏸ (kutilmoqda)
+Reja: bulutga shifrlangan kunlik zaxira (server o'qiy olmaydi) va filiallar hisobotini egasining telefonida jamlash. Supabase bepul tarifida 2 ta faol loyiha chegarasi to'lgan (Yaxshimakon, bilim-video) – egasining qarori kutilmoqda: boshqa Gmail bilan yangi Supabase hisobi (tavsiya), loyihani pauza qilish yoki Pro tarif.
+
+## 8-bosqich — hisobotlar va xavfsizlik ✅ (2026-12-26)
+
+### Bajarildi
+- **Biznes hisobotlari (PDF va Excel):** savdo kunlar bo'yicha (naqd, karta, nasiya, foyda), tovarlar reytingi (qaytarish va chegirma hisobga olingan), foyda-zarar, ombor qoldig'i (tannarx va sotuv qiymati, holati), kassa harakati. Davr: bugun, 7 kun, 30 kun, 3 oy, 1 yil.
+- **Ma'lumotlarni tekshirish:** SQLite yaxlitligi va bog'liqliklar, ombor qoldig'i = harakatlar yig'indisi, chek ichidagi hisob, nasiya savdo = mijoz qarzi, to'lov qarzdan oshmaganligi, savdo = kassa. Hech narsa o'zgartirilmaydi, natija auditga yoziladi.
+- **Audit jurnali:** qidiruv, bo'lim va xodim bo'yicha filtr, Excel/PDF eksport (oxirgi 5000 yozuv).
+- **Zaxira eslatmasi:** ma'lumot bor, lekin 7 kundan beri zaxira olinmagan bo'lsa, bosh sahifada ogohlantirish.
+- **Tiklashdan oldin egasining PIN-i** qayta so'raladi (ochiq qolgan telefondan himoya; noto'g'ri urinishlar bloklash hisobiga kiradi).
+
+### O'zgargan fayllar
+- yangi: \, \, \, test \ (8)
+- o'zgardi: \, \ (audit, menyu), \, dashboard, \, \, \ (+46)
+
+### Test va build
+| | Natija |
+|---|---|
+| Unit testlar | 185 ta ✅ |
+| Build, versiya 3.0.0 (12) | ✅ |
+
+### Qolgan muammolar
+- Tekshiruv muammoni topadi, lekin avtomatik tuzatmaydi (ataylab: noto'g'ri "tuzatish" ma'lumotni buzishi mumkin).
+- Hisobotlar faqat shu telefondagi ma'lumot bo'yicha; filiallar jamlanmasi 7-bosqichda.
+
+## 9-bosqich — yakuniy test va reliz ⏳
