@@ -139,9 +139,10 @@ class Translator private constructor(
 
         private fun fill(template: String, args: List<String>): String {
             var i = 0
-            val numbered = Regex("\\{(\\d)}")
+            // Android (ICU) regex'da yopuvchi qavs ham ekranlanishi shart – JVM'da ishlaydi, telefonda yiqiladi
+            val numbered = Regex("\\{(\\d)\\}")
             return if (numbered.containsMatchIn(template)) numbered.replace(template) { args.getOrElse(it.groupValues[1].toInt() - 1) { "" } }
-            else Regex("\\{}").replace(template) { Regex.escapeReplacement(args.getOrElse(i++) { "" }) }
+            else Regex("\\{\\}").replace(template) { Regex.escapeReplacement(args.getOrElse(i++) { "" }) }
         }
     }
 }
