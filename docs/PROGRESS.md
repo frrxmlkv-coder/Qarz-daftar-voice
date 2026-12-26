@@ -186,8 +186,8 @@ Reja: bulutga shifrlangan kunlik zaxira (server o'qiy olmaydi) va filiallar hiso
 - **Tiklashdan oldin egasining PIN-i** qayta so'raladi (ochiq qolgan telefondan himoya; noto'g'ri urinishlar bloklash hisobiga kiradi).
 
 ### O'zgargan fayllar
-- yangi: \, \, \, test \ (8)
-- o'zgardi: \, \ (audit, menyu), \, dashboard, \, \, \ (+46)
+- yangi: `domain/BusinessReports.kt`, `domain/Integrity.kt`, `feature/security/SystemCheck.kt`, test `BusinessReportsTest` (8)
+- o'zgardi: `ReportsScreen.kt`, `SettingsScreens.kt` (audit, menyu), `AuditLogger.kt`, dashboard, `BackupScreen.kt`, `AppShell.kt`, `i18n_ru.tsv` (+46)
 
 ### Test va build
 | | Natija |
