@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Sinovlardan keyin GitHub Release yaratish"
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -127,7 +132,7 @@ jobs:
   # v* tegi qo'yilsa: sinovlardan o'tgan APK doimiy GitHub Release'ga joylanadi (artefaktlar 90 kunda o'chadi)
   release:
     needs: [build, smoke]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -145,8 +150,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="$GITHUB_REF_NAME"
+          else v="v$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)"; fi
+          echo "Reliz: $v"
           cp apk/release/*.apk "QarzDaftarPro-$v.apk"
           cp aab/*.aab "QarzDaftarPro-$v-GooglePlay.aab"
           notes=docs/RELEASE_NOTES.md; [ -f "$notes" ] || notes=/dev/null
-          gh release create "$v" "QarzDaftarPro-$v.apk" "QarzDaftarPro-$v-GooglePlay.aab" --repo "$GITHUB_REPOSITORY" --title "Qarz Daftar Pro $v" --notes-file "$notes"
+          gh release create "$v" "QarzDaftarPro-$v.apk" "QarzDaftarPro-$v-GooglePlay.aab" --repo "$GITHUB_REPOSITORY" --title "Qarz Daftar Pro $v" --notes-file "$notes" --target "$GITHUB_SHA"
