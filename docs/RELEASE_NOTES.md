@@ -1,8 +1,11 @@
-## Qarz Daftar Pro 3.0.0
+## Qarz Daftar Pro 3.0.1
 
 Qarz daftaridan to'liq do'kon tizimiga: savdo, ombor, kassa, xodimlar va hisobotlar.
 
-**Yangi**
+**Tuzatildi (3.0.1)**
+- Rus tilida ba'zi ekranlarda ilova yopilib qolardi (emulyator sinovi topdi)
+
+**Yangi (3.0)**
 - Savdo (kassa): naqd, karta, nasiya, aralash to'lov, chegirma, shtrix-kod, chek PDF, tovar qaytarish
 - Mahsulotlar va ombor: qoldiq, kirim-chiqim, inventarizatsiya, kam qolgan tovar eslatmasi
 - Kassa va moliya: naqd/karta qoldig'i, xarajatlar, o'tkazma, kassa sanog'i, foyda-zarar
@@ -14,7 +17,7 @@ Qarz daftaridan to'liq do'kon tizimiga: savdo, ombor, kassa, xodimlar va hisobot
 - Nasiya savdodan keyin SMS
 
 **O'rnatish**
-- Telefonga: `QarzDaftarPro-v3.0.0.apk` (SIM-kartadan SMS bilan)
+- Telefonga: `QarzDaftarPro-v3.0.1.apk` (SIM-kartadan SMS bilan)
 - Google Play uchun: `...-GooglePlay.aab`
 
 Eski versiyadan yangilashda barcha ma'lumotlar saqlanadi (baza avtomatik yangilanadi). Avval zaxira nusxa olish tavsiya etiladi.

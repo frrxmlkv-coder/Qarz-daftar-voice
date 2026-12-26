@@ -199,4 +199,24 @@ Reja: bulutga shifrlangan kunlik zaxira (server o'qiy olmaydi) va filiallar hiso
 - Tekshiruv muammoni topadi, lekin avtomatik tuzatmaydi (ataylab: noto'g'ri "tuzatish" ma'lumotni buzishi mumkin).
 - Hisobotlar faqat shu telefondagi ma'lumot bo'yicha; filiallar jamlanmasi 7-bosqichda.
 
-## 9-bosqich — yakuniy test va reliz ⏳
+## 9-bosqich — yakuniy test va reliz ✅ (2026-12-26)
+
+### Bajarildi
+- **Emulyator sinovi (CI):** reliz APK (R8 bilan siqilgan) Android 14 emulyatorida o'rnatiladi, ishga tushiriladi va 3 × 1000 ta tasodifiy bosish (monkey) bilan sinaladi; yiqilsa build qizil bo'ladi. `main`, `reliz*` tarmoqlari va teglarda ishlaydi.
+- **Topilgan va tuzatilgan xato:** rus tilida shablonli matn ko'rsatilganda ilova yopilardi – `Translator.fill`dagi regex (`\{(\d)}`) JVM testlarida o'tgan, Android ICU'da esa `PatternSyntaxException`. Tuzatildi va `RegexPortabilityTest` qo'shildi (manba koddagi barcha regexlarni tekshiradi).
+- **Butun ish kuni sinovi (`BusinessDayTest`):** kirim, xodim savdosi, nasiya, kartaga to'lov, qaytarish, xarajat, kassa sanog'i → qoldiqlar, qarz, foyda aniq raqamlar bilan tekshiriladi va yaxlitlik tekshiruvi toza chiqadi.
+- **Reliz:** `v*` tegi qo'yilsa, sinovlardan o'tgan APK va AAB doimiy GitHub Release'ga joylanadi (artefaktlar 90 kunda o'chadi, Release o'chmaydi).
+- **Hujjatlar:** maxfiylik siyosati (yangi ma'lumot turlari, xodim PIN xeshi, skaner), Play tavsifi (uz/ru), reliz izohlari, foydalanuvchi qo'llanmasi (`docs/QOLLANMA.md`).
+- GitHub Actions: `upload-artifact` va `setup-gradle` v5 (Node 20 ogohlantirishlari yo'qoldi).
+
+### Test va build
+| | Natija |
+|---|---|
+| Unit va baza testlari | 187 ta ✅ |
+| Emulyator (3000 bosish) | ✅ yiqilish yo'q |
+| Build, versiya 3.0.1 (13) | ✅ |
+
+### Qolgan muammolar
+- Monkey sinovi tasodifiy: har bir ekran va tugma kafolatlangan tarzda bosilmaydi. To'liq qo'lda sinov (haqiqiy telefonda, SIM bilan SMS, mikrofon) – egasi tomonidan.
+- 7-bosqich (server) Supabase qarorini kutmoqda.
+- Play Market'ga joylash: Play Console hisobi, skrinshotlar va GitHub Pages'da maxfiylik siyosati manzili egasi tomonidan.
