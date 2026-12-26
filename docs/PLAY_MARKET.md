@@ -17,21 +17,24 @@ Majburiy: `UPLOAD_KEYSTORE_BASE64` va `UPLOAD_STORE_PASSWORD`. `UPLOAD_KEY_ALIAS
 ## 3. Do'kon sahifasi
 **Nomi:** Qarz Daftar Pro — ovozli qarz daftari
 
-**Qisqa tavsif (80 belgi):** Do'kon uchun qarz daftari: ovoz bilan yozing, SMS eslatma, hisobotlar.
+**Qisqa tavsif (80 belgi):** Do'kon uchun qarz daftari, kassa va ombor: ovoz bilan, internetsiz.
 
 **To'liq tavsif:**
-Qarz Daftar Pro — do'kon va tadbirkorlar uchun qog'oz daftar o'rnini bosuvchi ilova.
-• Ovoz bilan yozing: «Alisherga 50 ming qarz yoz» — ilova o'zi tushunadi (o'zbek lotin/kirill va rus tili).
-• Qo'lda yozilgan eski daftarni suratga olib, qarzlarni bir zumda ko'chiring.
-• Muddatlar, bo'lib to'lash jadvali, foizli qarzlar.
-• Qarzdorga SMS eslatma — tayyor shablonlar bilan.
-• PDF va Excel hisobotlar, akt-sverka.
-• Kalkulyator va Markaziy bank dollar kursi.
-• Ma'lumotlar faqat telefoningizda, shifrlangan; PIN-kod va barmoq izi bilan himoya.
+Qarz Daftar Pro — do'kon va kichik biznes uchun qog'oz daftar, kassa va ombor o'rnini bosuvchi ilova.
+• Ovoz bilan ishlang: «Alisherga 50 ming qarz yoz», «2 ta kola sotildi», «kola qancha qoldi», «bugungi foyda» (o'zbek lotin/kirill va rus tili).
+• Qarz daftari: muddatlar, bo'lib to'lash, foizli qarzlar, akt-sverka, SMS eslatma.
+• Savdo (kassa): naqd, karta, nasiya, aralash to'lov, chegirma, shtrix-kod, chek PDF, tovar qaytarish.
+• Ombor: qoldiq, kirim-chiqim, inventarizatsiya, kam qolgan tovar eslatmasi.
+• Kassa va moliya: naqd va karta qoldig'i, xarajatlar, foyda-zarar hisoboti.
+• Xodimlar: sotuvchi o'z PIN-kodi bilan kiradi va faqat ruxsat berilgan ishlarni qiladi; kim nima qilgani yoziladi.
+• Mijozlar reytingi: ko'p xarid qilganlar, uzoq kelmaganlar.
+• PDF va Excel hisobotlar: savdo, tovarlar, foyda, ombor, kassa, qarzdorlar.
+• Eski qo'lda yozilgan daftarni suratdan ko'chirish.
+• Ma'lumotlar faqat telefoningizda, shifrlangan (AES-256); PIN-kod, zaxira nusxa, ma'lumotlarni tekshirish.
 • Internetsiz ishlaydi.
 
 **Ruscha (qo'shimcha til):**
-Qarz Daftar Pro — электронная тетрадь долгов для магазинов. Записывайте долги голосом, переносите старую тетрадь по фото, отправляйте SMS-напоминания, получайте отчёты PDF/Excel. Данные зашифрованы и хранятся только на телефоне.
+Qarz Daftar Pro — тетрадь долгов, касса и склад для магазина. Голосовые команды («продано 2 колы», «сколько осталось сахара»), продажи наличными/картой/в долг, учёт склада, расходы и прибыль, сотрудники с правами доступа, отчёты PDF/Excel, SMS-напоминания. Данные зашифрованы и хранятся только на телефоне, работает без интернета.
 
 **Kategoriya:** Biznes. **Kontakt email:** (o'zingizniki).
 
@@ -54,5 +57,6 @@ https://frrxmlkv-coder.github.io/qarz-daftar-voice/privacy.html
 
 ## 7. Ruxsatlar deklaratsiyasi
 - Mikrofon — ovozli buyruqlar uchun.
-- Kamera — chek/daftar rasmini olish uchun.
+- Kamera — chek/daftar rasmini olish uchun (shtrix-kod skaneri Google Play xizmatlari orqali, alohida ruxsatsiz).
+- Bildirishnomalar — muddat va kam qolgan tovar eslatmalari.
 - SMS ruxsati Play versiyasida **yo'q**, shuning uchun SMS deklaratsiya formasi kerak emas.
