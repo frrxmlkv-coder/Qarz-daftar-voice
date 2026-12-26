@@ -146,5 +146,32 @@ Har bir bosqich: o'zgargan fayllar, funksiyalar, test va build natijasi, qolgan 
 - Xodimlar faqat shu telefonda; boshqa qurilmalarda ishlash 7-bosqichda (server).
 - CI: Maven Central GitHub serverlariga 429 (Too Many Requests) qaytargani uchun Robolectric fayllari (Android SDK 34/35, sqlite4java) oldindan yuklanib, SHA1 tekshirilib keshlanadi; testlar oflayn ishlaydi.
 
-## 6-bosqich — mahsulot va savdo uchun ovoz va SMS ⏳
-Ovoz bilan sotish ("2 ta kola sotildi"), qoldiqni so'rash, kam qolgan tovar haqida eslatma; savdo/chek bo'yicha SMS.
+## 6-bosqich — savdo va ombor uchun ovoz, SMS ✅ (2026-12-26)
+
+### Bajarildi
+- **Ovoz bilan savdo:** "2 ta kola sotildi", "Alisherga nasiyaga 3 ta non sotdim", "1 kilo shakar kartaga sotildi 14 ming", "bugun 300 ming so'mlik savdo qildim". Mahsulot nomi xato eshitilsa ham topiladi ("kola" → "Coca-Cola 1.5L"). Tasdiqlash oynasida mahsulot, miqdor, narx, to'lov turi va mijoz tahrirlanadi; omborda yetmasa ogohlantiradi.
+- **Ombor:** "kola qancha qoldi", "omborda shakar necha kilo bor", "nimalar tugadi", "qaysi tovarlar kam qoldi". Mahsulot topilmasa va bu mijoz ismi bo'lsa – qarzi aytiladi.
+- **Hisobot:** "bugungi savdo qancha", "kechagi savdo", "haftalik savdo", "bugungi foyda", "bu oydagi foyda".
+- **Xarajat:** "ijara uchun 2 million xarajat" – tur (ijara, maosh, kommunal, transport, soliq, tovar) avtomatik aniqlanadi.
+- Ovoz buyruqlarida ham huquqlar tekshiriladi (sotuvchi ovoz bilan foyda so'ray olmaydi).
+- **SMS:** nasiya savdodan keyin chek oynasida SMS taklif qilinadi (yangi shablon: xarid, umumiy qarz, muddat); istalgan chekdan SMS yuborish mumkin.
+- **Eslatma:** har kuni kam qolgan va tugagan tovarlar haqida bildirishnoma.
+- Sotuvchi yangi chekni ko'radi, lekin qaytarish tugmasi faqat ruxsati borlarga.
+
+### O'zgargan fayllar
+- yangi: `feature/voice/BusinessVoice.kt`, testlar `VoiceBusinessTest` (11), `VoiceSaleDbTest` (6)
+- o'zgardi: `voice/VoiceParser.kt`, `feature/voice/VoiceViewModel.kt`, `VoiceUi.kt`, `feature/sales/*`, `SmsRepository.kt`, `Enums.kt` (SmsType.SALE_DEBT), `ReminderWorker.kt`, `AppShell.kt`, `i18n_ru.tsv` (+42)
+
+### Test va build
+| | Natija |
+|---|---|
+| Unit testlar | 177 ta ✅ |
+| Build, versiya 2.9.0 (11) | ✅ |
+
+### Qolgan muammolar
+- Bitta buyruqda bitta mahsulot: "2 ta kola va 3 ta non" hozircha faqat birinchisini oladi.
+- "Ijaraga 2 million to'ladim" (xarajat so'zisiz) qarz qaytarish deb tushuniladi – "xarajat" so'zi kerak.
+- Ovozni tanish Google xizmatiga bog'liq: shovqinda xato bo'lishi mumkin, shuning uchun har doim tasdiqlash oynasi chiqadi.
+
+## 7-bosqich — server va bir nechta filial ⏳
+Bulutda zaxira va sinxronlash, bir nechta telefon/filial. Server tanlovi kerak (Supabase bepul tarifi bir hafta ishlatilmasa to'xtaydi).
